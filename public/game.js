@@ -777,19 +777,19 @@ function makeNameSprite(label, isKing = false, isMythic = false) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = isMythic
-    ? 'rgba(136, 19, 55, 0.96)'
+    ? 'rgba(136, 19, 55, 0.76)'
     : isKing
-      ? 'rgba(130, 74, 0, 0.94)'
-      : 'rgba(12, 8, 26, 0.84)';
-  ctx.strokeStyle = isMythic ? '#fff3b0' : isKing ? '#ffe066' : 'rgba(255,255,255,0.45)';
-  ctx.lineWidth = isKing ? 6 : 3;
+      ? 'rgba(130, 74, 0, 0.76)'
+      : 'rgba(12, 8, 26, 0.72)';
+  ctx.strokeStyle = isMythic ? '#fff3b0' : isKing ? '#ffe066' : 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = isKing ? 5 : 2.5;
   ctx.beginPath();
   ctx.roundRect(10, 10, 320, 56, 28);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = isKing ? '#fff5be' : '#ffffff';
-  ctx.font = 'bold 27px "Segoe UI", system-ui, sans-serif';
+  ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const prefix = isMythic ? '🌟 ' : isKing ? '👑 ' : '';
@@ -801,8 +801,8 @@ function makeNameSprite(label, isKing = false, isMythic = false) {
   texture.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(1.75, 0.39, 1);
-  sprite.position.set(0, 2.18, 0);
+  sprite.scale.set(1.22, 0.27, 1);
+  sprite.position.set(0, 2.08, 0);
   sprite.renderOrder = 10;
   return sprite;
 }
@@ -829,8 +829,8 @@ function makeChatSprite(comment) {
 
   const tex = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.scale.set(2.05, 0.48, 1);
-  sprite.position.set(0, 2.66, 0);
+  sprite.scale.set(1.45, 0.34, 1);
+  sprite.position.set(0, 2.48, 0);
   sprite.renderOrder = 12;
   return sprite;
 }
@@ -978,7 +978,7 @@ function showPlayerChatBubble(player, comment) {
   const sprite = makeChatSprite(comment);
   player.mesh.add(sprite);
   player.mesh.userData.chatSprite = sprite;
-  player.chatTimer = 4.2;
+  player.chatTimer = 2.8;
 }
 
 // ---------------------------------------------------------------------------
@@ -1891,10 +1891,10 @@ function stepSimulation(dt, elapsed) {
         : 1;
       const spriteMul = invScale * distClamp;
       if (ud.nameSprite) {
-        ud.nameSprite.scale.set(1.75 * spriteMul, 0.39 * spriteMul, 1);
+        ud.nameSprite.scale.set(1.22 * spriteMul, 0.27 * spriteMul, 1);
       }
       if (ud.chatSprite) {
-        ud.chatSprite.scale.set(2.05 * spriteMul, 0.48 * spriteMul, 1);
+        ud.chatSprite.scale.set(1.45 * spriteMul, 0.34 * spriteMul, 1);
       }
       const runFreq = p.boostTimer > 0 ? 14 : 8;
       if (isKing) {
