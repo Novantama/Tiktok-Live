@@ -288,7 +288,7 @@ export function createAppServer({
         const body = await readJsonBody(req);
         const text =
           body.text ||
-          'Perhatian seluruh penonton! Sultan baru telah menguasai Singgasana Emas!';
+          'Geger seantero Nusantara! Gusti Prabu baru telah menduduki Singgasana Garuda Kencana!';
         const priority = body.priority === 'normal' ? 'normal' : 'high';
         const clip = await ttsService.synthesize({
           text,
@@ -401,7 +401,7 @@ if (isDirectRun) {
     .then((status) => {
       console.log('');
       console.log('====================================================');
-      console.log('  TAHTA SULTAN 3D - Server TikTok LIVE Menyala!     ');
+      console.log('  SINGGASANA NUSANTARA 3D - Server LIVE Menyala!    ');
       console.log('====================================================');
       console.log(`  Link LIVE Studio (bersih) : ${status.links.liveGame}`);
       console.log(`  Link Tes + Kontrol Host   : ${status.links.testGame}`);

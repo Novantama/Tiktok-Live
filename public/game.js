@@ -119,42 +119,102 @@ function playTone(freqStart, freqEnd, duration, type = 'triangle', gainPeak = 0.
   osc.stop(now + duration + 0.03);
 }
 
+// ---------------------------------------------------------------------------
+// Procedural Gamelan Pelog & Gong Agung Audio (Zero External Files)
+// ---------------------------------------------------------------------------
+function playGamelanNote(freq, duration = 0.45, gainPeak = 0.14, delay = 0) {
+  const ctx = ensureAudioContext();
+  if (!ctx || sfxVolume <= 0.01) return;
+  const now = ctx.currentTime + delay;
+  // Fundamental + slightly detuned bronze overtone (ombak)
+  [
+    { f: freq, g: gainPeak, type: 'triangle' },
+    { f: freq * 2.012, g: gainPeak * 0.28, type: 'sine' },
+  ].forEach((voice) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = voice.type;
+    osc.frequency.setValueAtTime(voice.f, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(voice.g * sfxVolume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.04);
+  });
+}
+
+function playGongAgung(gainPeak = 0.26, delay = 0) {
+  const ctx = ensureAudioContext();
+  if (!ctx || sfxVolume <= 0.01) return;
+  const now = ctx.currentTime + delay;
+  // Deep beating Indonesian gong fundamental (65.4 Hz & 68.9 Hz ombak shimmer + octave)
+  [
+    { f0: 65.4, f1: 58.0, g: gainPeak, dur: 1.55, type: 'sine' },
+    { f0: 68.9, f1: 61.5, g: gainPeak * 0.72, dur: 1.45, type: 'sine' },
+    { f0: 130.8, f1: 120.0, g: gainPeak * 0.34, dur: 0.95, type: 'triangle' },
+  ].forEach((v) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = v.type;
+    osc.frequency.setValueAtTime(v.f0, now);
+    osc.frequency.exponentialRampToValueAtTime(v.f1, now + v.dur);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(v.g * sfxVolume, now + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + v.dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + v.dur + 0.05);
+  });
+}
+
 function playSfx(kind) {
+  // Pentatonik Pelog notes: 293.66, 311.13, 392.00, 440.00, 466.16, 587.33, 783.99 Hz
   switch (kind) {
     case 'spawn':
-      playTone(420, 680, 0.12, 'sine', 0.1);
+      playGamelanNote(392.0, 0.32, 0.11, 0); // Kenong
       break;
     case 'like':
-      playTone(720, 960, 0.09, 'sine', 0.075);
+      playGamelanNote(587.33, 0.22, 0.08, 0); // Bonang
       break;
     case 'follow':
-      playTone(300, 740, 0.28, 'triangle', 0.14);
-      playTone(540, 920, 0.26, 'sine', 0.1, 0.1);
+      playGamelanNote(293.66, 0.32, 0.12, 0);
+      playGamelanNote(392.0, 0.36, 0.12, 0.1);
+      playGamelanNote(587.33, 0.55, 0.14, 0.2);
       break;
     case 'crown':
-      playTone(523.25, 523.25, 0.14, 'triangle', 0.15, 0);
-      playTone(659.25, 659.25, 0.14, 'triangle', 0.15, 0.12);
-      playTone(783.99, 783.99, 0.24, 'triangle', 0.18, 0.24);
-      playTone(1046.5, 1046.5, 0.42, 'sawtooth', 0.11, 0.36);
+      playGongAgung(0.28, 0);
+      playGamelanNote(293.66, 0.36, 0.14, 0.05);
+      playGamelanNote(392.0, 0.36, 0.14, 0.18);
+      playGamelanNote(440.0, 0.42, 0.15, 0.31);
+      playGamelanNote(587.33, 0.85, 0.16, 0.44);
       break;
     case 'bomb':
-      playTone(540, 180, 0.22, 'sine', 0.12, 0);
-      playTone(130, 38, 0.42, 'sawtooth', 0.22, 0.2);
+      playTone(460, 140, 0.22, 'sine', 0.13, 0);
+      playTone(120, 34, 0.45, 'sawtooth', 0.22, 0.18);
       break;
     case 'shield':
-      playTone(440, 880, 0.26, 'sine', 0.15, 0);
-      playTone(660, 1320, 0.3, 'triangle', 0.12, 0.08);
+      playGamelanNote(440.0, 0.42, 0.13, 0);
+      playGamelanNote(587.33, 0.48, 0.13, 0.11);
+      playGamelanNote(783.99, 0.65, 0.14, 0.22);
       break;
     case 'lightning':
-      playTone(1800, 90, 0.32, 'sawtooth', 0.18, 0);
-      playTone(95, 36, 0.5, 'square', 0.14, 0.05);
+      playTone(1700, 82, 0.32, 'sawtooth', 0.18, 0);
+      playGamelanNote(311.13, 0.24, 0.14, 0.05);
+      playGamelanNote(466.16, 0.35, 0.15, 0.14);
+      playGongAgung(0.22, 0.08);
       break;
     case 'meteor':
-      playTone(260, 70, 0.55, 'sawtooth', 0.2, 0);
-      playTone(523.25, 523.25, 0.18, 'triangle', 0.16, 0.06);
-      playTone(659.25, 659.25, 0.18, 'triangle', 0.16, 0.22);
-      playTone(783.99, 783.99, 0.24, 'triangle', 0.18, 0.38);
-      playTone(1046.5, 1046.5, 0.65, 'sawtooth', 0.16, 0.54);
+      playGongAgung(0.34, 0);
+      playTone(230, 58, 0.6, 'sawtooth', 0.2, 0.02);
+      playGamelanNote(293.66, 0.3, 0.15, 0.1);
+      playGamelanNote(311.13, 0.3, 0.15, 0.22);
+      playGamelanNote(440.0, 0.35, 0.15, 0.34);
+      playGamelanNote(587.33, 0.45, 0.16, 0.46);
+      playGamelanNote(783.99, 0.9, 0.17, 0.58);
+      playGongAgung(0.3, 0.62);
       break;
     default:
       break;
@@ -278,11 +338,11 @@ function formatTimer(sec) {
 }
 
 function getRoyalTitle(seconds, hasKing) {
-  if (!hasKing) return 'TAHTA KOSONG';
-  if (seconds >= 120) return '⚡ MAHARAJA ABADI';
-  if (seconds >= 60) return '🔥 PENGUASA EMAS';
-  if (seconds >= 25) return '👑 RAJA BERTAHAN';
-  return '⚔️ PENAKLUK BARU';
+  if (!hasKing) return 'TAHTA LOWONG';
+  if (seconds >= 120) return '⚡ PRABU CAKRAWARTIN';
+  if (seconds >= 60) return '🔥 SRI MAHARAJA';
+  if (seconds >= 25) return '👑 ADIPATI PENGUASA';
+  return '🗡️ SENOPATI MUDA';
 }
 
 function showAlert(kicker, title, sub, tier = 2, duration = 2900) {
@@ -317,7 +377,7 @@ function updateHud() {
     rulerNameEl.classList.remove('empty');
     throneHeaderEl.classList.add('crowned');
   } else {
-    rulerNameEl.textContent = 'BELUM ADA RAJA — KOMEN!';
+    rulerNameEl.textContent = 'TAHTA LOWONG — KOMEN REBUT WAHYU!';
     rulerNameEl.classList.add('empty');
     throneHeaderEl.classList.remove('crowned');
   }
@@ -329,7 +389,7 @@ function updateHud() {
     : `🛡️ ${kingShields}`;
   shieldPillEl.classList.toggle('invuln', kingInvulnTimer > 0);
   staminaFillEl.style.width = `${Math.max(0, Math.min(100, king ? kingStamina : 100))}%`;
-  challengerCountEl.textContent = `${players.size} pemain`;
+  challengerCountEl.textContent = `${players.size} prajurit`;
 
   const top3 = [...players.values()]
     .sort((a, b) => b.score - a.score)
@@ -683,7 +743,7 @@ function ensurePlayer(user) {
   return player;
 }
 
-function crownKing(player, { shields = 0, invuln = 0, bonusPoints = 100, label = 'RAJA BARU!' } = {}) {
+function crownKing(player, { shields = 0, invuln = 0, bonusPoints = 100, label = 'WAHYU KERATON!' } = {}) {
   const prevKing = kingId ? players.get(kingId) : null;
   const isNewKing = !prevKing || prevKing.uniqueId !== player.uniqueId;
 
@@ -701,7 +761,7 @@ function crownKing(player, { shields = 0, invuln = 0, bonusPoints = 100, label =
   if (isNewKing) {
     kingReignSeconds = 0;
     hitMilestones.clear();
-    cinemaTimer = 1.9; // Smooth coronation camera focus!
+    cinemaTimer = 1.9;
     spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, 0xffd24d, 28, 5.8);
   }
 
@@ -710,7 +770,7 @@ function crownKing(player, { shields = 0, invuln = 0, bonusPoints = 100, label =
   player.score += bonusPoints;
   updatePlayerRegalia(player, true);
   playSfx('crown');
-  showAlert(label, `@${player.uniqueId}`, 'Menguasai Singgasana Emas!', invuln > 0 ? 4 : 2);
+  showAlert(label, `@${player.uniqueId}`, 'Menduduki Singgasana Garuda Kencana!', invuln > 0 ? 4 : 2);
 }
 
 function knockbackRivals(excludeId, forceRadius = 4.8) {
@@ -767,27 +827,27 @@ function applyGiftAction(player, gift) {
     shakeIntensity = Math.max(shakeIntensity, 0.34);
     player.radius = Math.max(0.95, player.radius * 0.52);
     player.boostTimer = Math.max(player.boostTimer, 4);
-    addFeedToast(`💣 @${player.uniqueId} lempar ${giftDisplayName}!`, 'gift');
+    addFeedToast(`💣 @${player.uniqueId} tembak Meriam Cetbang (${giftDisplayName})!`, 'gift');
 
     setTimeout(() => {
       spawnBurst(0, HILL_SUMMIT_Y + 1.0, 0, 0xff5a1f, 24, 5.4);
       const king = kingId ? players.get(kingId) : null;
       if (!king) {
-        crownKing(player, { shields: 0, bonusPoints: 80, label: 'BOM KUDETA!' });
+        crownKing(player, { shields: 0, bonusPoints: 80, label: 'MERIAM CETBANG!' });
       } else if (king.uniqueId === player.uniqueId) {
         kingStamina = Math.min(100, kingStamina + 25);
-        showAlert('BOM PENGUAT!', `@${player.uniqueId}`, 'Stamina Tahta +25%', 1, 2000);
+        showAlert('BENTENG KOKOH!', `@${player.uniqueId}`, 'Daya tahan tahta +25%', 1, 2000);
       } else if (kingInvulnTimer > 0) {
-        showAlert('KEBAL SULTAN!', `@${king.uniqueId}`, 'Bom mental dari aura Sultan!', 1, 2000);
+        showAlert('WAHYU KEBAL!', `@${king.uniqueId}`, 'Peluru Cetbang terpental!', 1, 2000);
       } else if (kingShields > 0) {
         kingShields -= 1;
-        showAlert('TAMENG RETAK!', `@${player.uniqueId}`, `Sisa tameng raja: ${kingShields}`, 1, 2200);
+        showAlert('PERISAI RETAK!', `@${player.uniqueId}`, `Sisa Perisai Mandala: ${kingShields}`, 1, 2200);
       } else {
         kingStamina -= 60;
         if (kingStamina <= 0) {
-          crownKing(player, { shields: 0, bonusPoints: 120, label: 'KUDETA BOM!' });
+          crownKing(player, { shields: 0, bonusPoints: 120, label: 'KUDETA CETBANG!' });
         } else {
-          showAlert('TAHTA DIGEMPUR!', `@${player.uniqueId}`, `Stamina raja tersisa ${Math.floor(kingStamina)}%`, 1, 2100);
+          showAlert('SINGGASANA DIGEMPUR!', `@${player.uniqueId}`, `Daya tahan Gusti tersisa ${Math.floor(kingStamina)}%`, 1, 2100);
         }
       }
       updateHud();
@@ -808,16 +868,16 @@ function applyGiftAction(player, gift) {
       20,
       4.2
     );
-    addFeedToast(`🛡️ @${player.uniqueId} Jetpack + Tameng!`, 'gift');
+    addFeedToast(`🛡️ @${player.uniqueId} Perisai Mandala Surya!`, 'gift');
 
     if (kingId === player.uniqueId) {
       kingShields = Math.min(8, kingShields + 3);
       kingStamina = 100;
-      showAlert('TAMENG EMAS +3!', `@${player.uniqueId}`, 'Benteng tahta makin tebal!', 2, 2400);
+      showAlert('PERISAI MANDALA +3!', `@${player.uniqueId}`, 'Benteng keraton makin sakti!', 2, 2400);
     } else if (!kingId) {
-      crownKing(player, { shields: 3, bonusPoints: 120, label: 'JETPACK KE TAHTA!' });
+      crownKing(player, { shields: 3, bonusPoints: 120, label: 'LOMPATAN SAKTI!' });
     } else {
-      showAlert('JETPACK VIP!', `@${player.uniqueId}`, 'Melesat dengan Tameng Emas x3!', 2, 2400);
+      showAlert('PERISAI MANDALA!', `@${player.uniqueId}`, 'Melompat sakti bawa 3 Perisai Emas!', 2, 2400);
     }
     return;
   }
@@ -831,12 +891,12 @@ function applyGiftAction(player, gift) {
     spawnLightningVfx(0, 0);
     spawnBurst(0, HILL_SUMMIT_Y + 1.3, 0, 0xffe066, 32, 6.5);
     knockbackRivals(player.uniqueId, 4.9);
-    addFeedToast(`⚡ @${player.uniqueId} jadi TITAN PETIR!`, 'gift');
+    addFeedToast(`⚡ @${player.uniqueId} Ajian Raksasa Gatotkaca!`, 'gift');
 
     if (kingId && kingId !== player.uniqueId && kingInvulnTimer > 0) {
-      showAlert('TITAN MENGAMUK!', `@${player.uniqueId}`, 'Raja masih kebal Meteor Sultan!', 3, 2800);
+      showAlert('GATOTKACA MENGAMUK!', `@${player.uniqueId}`, 'Penguasa masih kebal Wahyu Meteor!', 3, 2800);
     } else {
-      crownKing(player, { shields: 2, bonusPoints: 220, label: '⚡ TITAN PETIR!' });
+      crownKing(player, { shields: 2, bonusPoints: 220, label: '⚡ AJIAN GATOTKACA!' });
     }
     return;
   }
@@ -849,8 +909,8 @@ function applyGiftAction(player, gift) {
   spawnMeteorShower(28);
   spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, 0xffd24d, 44, 8.2);
   knockbackRivals(player.uniqueId, 5.6);
-  addFeedToast(`☄️ SULTAN @${player.uniqueId}: KIAMAT METEOR!`, 'gift');
-  crownKing(player, { shields: 5, invuln: 20, bonusPoints: 500, label: '☄️ KIAMAT METEOR SULTAN!' });
+  addFeedToast(`☄️ GUSTI PRABU @${player.uniqueId}: WAHYU METEOR!`, 'gift');
+  crownKing(player, { shields: 5, invuln: 20, bonusPoints: 500, label: '☄️ WAHYU METEOR & GOBOG EMAS!' });
   kingShields = 5;
   kingInvulnTimer = 20;
 }
@@ -873,7 +933,7 @@ function handleGameEvent(evt) {
     playSfx('follow');
     player.boostTimer = Math.max(player.boostTimer, 5.0);
     player.score += 30;
-    addFeedToast(`🔥 @${player.uniqueId} follow! Boost starter!`, 'follow');
+    addFeedToast(`🔥 @${player.uniqueId} follow! Api Suci menyala!`, 'follow');
     spawnBurst(0, HILL_SUMMIT_Y, 0, 0xff9d2e, 14, 4.0);
   } else if (evt.type === 'gift' && evt.gift) {
     applyGiftAction(player, evt.gift);
@@ -892,8 +952,8 @@ function resetRound() {
   kingInvulnTimer = 0;
   kingReignSeconds = 0;
   hitMilestones.clear();
-  addFeedToast('🔄 Ronde baru dimulai! Komen untuk masuk!', 'follow');
-  showAlert('RONDE BARU!', 'TAHTA KOSONG', 'Komen sekarang buat jadi Raja pertama!', 2, 2600);
+  addFeedToast('🔄 Genderang perang ditabuh! Komen untuk serbu Candi!', 'follow');
+  showAlert('RONDE BARU!', 'TAHTA LOWONG', 'Komen sekarang untuk merebut Wahyu Keraton!', 2, 2600);
   updateHud();
 }
 
@@ -984,9 +1044,9 @@ async function initThreeScene() {
     });
 
   const [skyTex, goldTex, marbleTex] = await Promise.all([
-    loadTex('./assets/textures/royal_sky_palace.png', 1),
-    loadTex('./assets/textures/gold_filigree.png', 2),
-    loadTex('./assets/textures/obsidian_marble.png', 3),
+    loadTex('./assets/textures/nusantara_sky.png', 1),
+    loadTex('./assets/textures/batik_parang_gold.png', 2),
+    loadTex('./assets/textures/candi_andesite.png', 3),
   ]);
 
   if (skyTex) {
@@ -1029,10 +1089,10 @@ async function initThreeScene() {
       arenaGltf.scene.traverse((obj) => {
         if (!obj.isMesh || !obj.material) return;
         const m = obj.material;
-        if (m.name === 'Mat_RoyalGold' && goldTex) {
+        if ((m.name === 'Mat_BatikGold' || m.name === 'Mat_RoyalGold') && goldTex) {
           m.map = goldTex;
           m.needsUpdate = true;
-        } else if ((m.name === 'Mat_ObsidianMarble' || m.name === 'Mat_ObsidianFloor') && marbleTex) {
+        } else if (m.name === 'Mat_CandiAndesite' && marbleTex) {
           m.map = marbleTex;
           m.needsUpdate = true;
         }
@@ -1167,9 +1227,9 @@ function stepSimulation(dt, elapsed) {
       if (kingReignSeconds >= ms && !hitMilestones.has(ms)) {
         hitMilestones.add(ms);
         showAlert(
-          `🔥 ${ms} DETIK BERKUASA!`,
+          `🔥 ${ms} DETIK BERTAHTA!`,
           `@${king.uniqueId}`,
-          'Berani kudeta pakai Mawar / Donat?',
+          'Tak ada yang berani kudeta pakai Mawar / Donat?',
           ms >= 60 ? 4 : 2,
           3600
         );
@@ -1505,7 +1565,7 @@ function connectEventStream() {
 function buildSimPayload(kind) {
   const customUser = document.getElementById('sim-user')?.value.trim();
   const name = customUser || RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
-  const comment = document.getElementById('sim-comment')?.value.trim() || 'Gas rebut tahta!';
+  const comment = document.getElementById('sim-comment')?.value.trim() || 'Serbu Candi, rebut Singgasana!';
   switch (kind) {
     case 'chat': return { event: 'chat', data: { uniqueId: name, nickname: name, comment } };
     case 'like': return { event: 'like', data: { uniqueId: name, nickname: name, likeCount: 10 } };

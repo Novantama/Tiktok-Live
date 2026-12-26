@@ -192,7 +192,7 @@ test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, 
       const buf = Buffer.from(await mRes.arrayBuffer());
       assert.ok(buf.length > 1024, `${model} must be non-empty`);
     }
-    const emblemRes = await fetch(`${base}/assets/textures/sultan_emblem.png`);
+    const emblemRes = await fetch(`${base}/assets/textures/garuda_surya_crest.png`);
     assert.equal(emblemRes.status, 200);
     assert.ok((await emblemRes.arrayBuffer()).byteLength > 1024);
 

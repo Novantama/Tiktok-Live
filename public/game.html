@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tahta Sultan 3D — Game Interaktif TikTok LIVE</title>
+  <title>Singgasana Nusantara 3D — Game Interaktif TikTok LIVE</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -23,7 +23,7 @@
     🛠️ Host &amp; Tes
   </button>
 
-  <main class="stage" aria-label="Arena 3D Rebutan Tahta Sultan">
+  <main class="stage" aria-label="Arena 3D Singgasana Nusantara Agung">
     <canvas id="arena-canvas"></canvas>
     <canvas id="fallback-canvas"></canvas>
 
@@ -33,16 +33,16 @@
           <div class="throne-identity">
             <img
               class="crown-crest"
-              src="./assets/textures/sultan_emblem.png"
-              alt="Lambang Mahkota Sultan"
+              src="./assets/textures/garuda_surya_crest.png"
+              alt="Lambang Garuda Surya Nusantara"
               onerror="this.style.display='none'"
             />
             <div class="throne-text">
               <div class="throne-label-row">
-                <span class="throne-label">RAJA TAHTA SAAT INI</span>
-                <span id="royal-title-pill" class="royal-title-pill">TAHTA KOSONG</span>
+                <span class="throne-label">MAHARAJA PENGUASA TAHTA</span>
+                <span id="royal-title-pill" class="royal-title-pill">TAHTA LOWONG</span>
               </div>
-              <span id="ruler-name" class="throne-ruler username empty">BELUM ADA RAJA — KOMEN!</span>
+              <span id="ruler-name" class="throne-ruler username empty">TAHTA LOWONG — KOMEN REBUT WAHYU!</span>
             </div>
           </div>
           <div class="throne-stats">
@@ -71,16 +71,16 @@
 
         <section class="gift-menu-card" aria-label="Menu Aksi Gift">
           <div class="gift-menu-title">
-            <span>⚔️ MENU AKSI</span>
-            <span id="challenger-count">0 pemain</span>
+            <span>⚔️ MENU PUSAKA</span>
+            <span id="challenger-count">0 prajurit</span>
           </div>
           <ul class="gift-menu-list">
-            <li class="gift-menu-item"><span class="trigger">💬 Komen</span><span class="effect">Masuk &amp; Panjat</span></li>
-            <li class="gift-menu-item"><span class="trigger">❤️ Like</span><span class="effect">Boost Lari</span></li>
-            <li class="gift-menu-item"><span class="trigger">🌹 Mawar</span><span class="effect">💣 Bom Kudeta</span></li>
-            <li class="gift-menu-item"><span class="trigger">🫰 Jari Hati/Kopi</span><span class="effect">🛡️ Tameng+Jet</span></li>
-            <li class="gift-menu-item"><span class="trigger">🍩 Donat</span><span class="effect">⚡ Titan Petir</span></li>
-            <li class="gift-menu-item tier-4"><span class="trigger">👑 Sultan 100+</span><span class="effect">☄️ Meteor!</span></li>
+            <li class="gift-menu-item"><span class="trigger">💬 Komen</span><span class="effect">Serbu Candi</span></li>
+            <li class="gift-menu-item"><span class="trigger">❤️ Like</span><span class="effect">Langkah Angin</span></li>
+            <li class="gift-menu-item"><span class="trigger">🌹 Mawar</span><span class="effect">💣 Meriam Cetbang</span></li>
+            <li class="gift-menu-item"><span class="trigger">🫰 Jari Hati/Kopi</span><span class="effect">🛡️ Perisai Mandala</span></li>
+            <li class="gift-menu-item"><span class="trigger">🍩 Donat</span><span class="effect">⚡ Aji Gatotkaca</span></li>
+            <li class="gift-menu-item tier-4"><span class="trigger">👑 Sultan 100+</span><span class="effect">☄️ Wahyu Meteor!</span></li>
           </ul>
         </section>
       </div>
@@ -122,16 +122,16 @@
       <h3>Simulasi Event (Tes Sebelum LIVE)</h3>
       <div class="inline-row" style="margin-bottom: 8px;">
         <input id="sim-user" type="text" placeholder="Username (opsional)" value="" />
-        <input id="sim-comment" type="text" placeholder="Komentar tes" value="Gas rebut tahta!" />
+        <input id="sim-comment" type="text" placeholder="Komentar tes" value="Serbu Candi, rebut Singgasana!" />
       </div>
       <div class="sim-grid">
-        <button class="btn" type="button" data-sim="chat">💬 Komen</button>
-        <button class="btn" type="button" data-sim="like">❤️ Like (+10)</button>
-        <button class="btn" type="button" data-sim="follow">➕ Follow</button>
-        <button class="btn" type="button" data-sim="rose">🌹 Mawar (Bom)</button>
-        <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Tameng)</button>
-        <button class="btn" type="button" data-sim="donut">🍩 Donat (Titan)</button>
-        <button class="btn btn-gold" type="button" data-sim="sultan">👑 Sultan (Meteor)</button>
+        <button class="btn" type="button" data-sim="chat">💬 Serbu Candi</button>
+        <button class="btn" type="button" data-sim="like">❤️ Langkah Angin</button>
+        <button class="btn" type="button" data-sim="follow">➕ Api Suci (Follow)</button>
+        <button class="btn" type="button" data-sim="rose">🌹 Mawar (Cetbang)</button>
+        <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Mandala)</button>
+        <button class="btn" type="button" data-sim="donut">🍩 Donat (Gatotkaca)</button>
+        <button class="btn btn-gold" type="button" data-sim="sultan">👑 Sultan (Wahyu Meteor)</button>
         <button class="btn btn-danger" type="button" data-sim="reset">🔄 Reset Tahta</button>
       </div>
     </section>

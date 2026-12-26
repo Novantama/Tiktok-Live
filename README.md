@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="./public/assets/textures/sultan_emblem.png" width="128" alt="Tahta Sultan 3D Crest" />
-  <h1>👑 TAHTA SULTAN 3D — TikTok LIVE Interactive Game</h1>
+  <img src="./public/assets/textures/garuda_surya_crest.png" width="136" alt="Singgasana Nusantara 3D Crest" />
+  <h1>👑 SINGGASANA NUSANTARA 3D — TikTok LIVE Interactive Game</h1>
   <p>
-    Game interaktif <strong>King of the Hill 3D</strong> untuk TikTok LIVE vertikal (<code>1080×1920</code>) yang dirancang agar penonton berebut duduk di Singgasana Emas — <strong>tanpa TikFinity</strong>, dibangun dengan <strong>Three.js + Blender 5.3 GLB + Nano Banana + Direct TikTok LIVE Connector + ElevenLabs Smart TTS</strong>.
+    Game interaktif <strong>King of the Hill 3D</strong> bertema <strong>Kerajaan Nusantara Agung</strong> untuk TikTok LIVE vertikal (<code>1080×1920</code>) — <strong>tanpa TikFinity</strong>, dibangun dengan <strong>Three.js + Blender 5.3 GLB + Nano Banana + Direct TikTok LIVE Connector + ElevenLabs Smart TTS + Gamelan Pelog</strong>.
   </p>
 </div>
 
@@ -10,30 +10,29 @@
 
 ## ✨ Fitur Utama
 - **Tanpa TikFinity Desktop!** Server Node.js terhubung langsung ke siaran TikTok LIVE via `tiktok-live-connector` (`v2.6.0`), lengkap dengan mode **Stanby Otomatis** saat akun belum mulai LIVE.
-- **Ringan & Mewah (Three.js + Blender 5.3 GLB + Nano Banana):**
-  - Model 3D low-poly PBR (`.glb`) dibuat dengan script headless **Blender 5.3** (`blender/build_assets.py`): ziggurat obsidian-emas 3 tingkat dengan karpet beludru merah, tahta bersayap 7 tombak emas, mahkota melayang beranimasi, sunburst halo, dan 4 obor istana.
-  - Tekstur luxury **Nano Banana** (`public/assets/textures/`): langit istana malam (`royal_sky_palace.png`), marmer obsidian berurat emas (`obsidian_marble.png`), ukiran emas 24K (`gold_filigree.png`), dan lambang mahkota Sultan (`sultan_emblem.png`).
-  - Optimasi FPS tinggi untuk siaran live: `RoomEnvironment` IBL precomputed (tanpa shadow map berat), DPR cap `1.5`, contact shadow disc hemat GPU, dan **object pooling** untuk partikel serta hujan meteor.
-- **Prestige & Sinematik Perebutan Tahta:**
-  - Raja yang duduk di tahta tampil menghadap penonton memakai **Mahkota Emas**, **Jubah Beludru Merah**, dan **Tongkat Ruby** sambil melambai di bawah sorotan cahaya emas!
-  - Kamera **Coronation Cinema** otomatis mendekat saat raja baru naik tahta.
-  - Gelar otomatis meningkat sesuai lama berkuasa: `⚔️ PENAKLUK BARU` → `👑 RAJA BERTAHAN` → `🔥 PENGUASA EMAS` → `⚡ MAHARAJA ABADI`, disertai banner tantangan pada detik ke-30, 60, dan 120.
-- **TTS ElevenLabs Smart Mode (`eleven_flash_v2_5`) + Fallback Gratis:**
-  - Mode `smart` (**Hemat Cerdas**): pengumuman **Gift, Kudeta, dan Sultan** memakai **ElevenLabs**, komentar biasa pakai **TTS Indonesia Gratis** (dengan cooldown & cache SHA-256).
-  - Otomatis fallback jika API key belum diisi atau kuota habis — suara siaran tidak pernah mati.
+- **Kearifan Lokal Nusantara Agung (Ringan 60 FPS):**
+  - **Blender 5.3 GLB (`blender/build_assets.py`):** Punden berundak candi 3 tingkat batu andesit & bata merah terakota, sepasang **Gapura Candi Bentar**, **Singgasana Garuda & Surya Majapahit 8 Penjuru** berputar, sepasang **Songsong Payung Agung 3 Tingkat**, **Umbul-Umbul**, **Mahkota Jamang Kencana**, dan **4 Anglo Api Suci**.
+  - **Prajurit & Maharaja:** Penantang chibi memakai **Udeng / Iket Kepala**. Saat duduk di Singgasana, otomatis memakai **Mahkota Jamang**, **Jubah Batik Parang Kencana**, dan mengangkat **Keris Pusaka Luk-5**!
+  - **Tekstur Nano Banana (`public/assets/textures/`):** Langit malam Nusantara berlatar gunung kembar & sinar *Wahyu Keraton* (`nusantara_sky.png`), batu andesit candi ukir emas (`candi_andesite.png`), ukiran emas **Batik Parang** (`batik_parang_gold.png`), serta lambang **Garuda & Surya Majapahit** (`garuda_surya_crest.png`).
+  - **Optimasi Broadcast:** `RoomEnvironment` IBL precomputed (tanpa shadow map berat), DPR cap `1.5`, contact shadow disc hemat GPU, dan **object pooling** untuk partikel serta hujan meteor/Gobog.
+- **Audio Gamelan Pelog & Gong Agung + TTS ElevenLabs Smart Mode:**
+  - Efek suara sintetis tangga nada **Pentatonik Pelog** & dentuman **Gong Agung** (tanpa file audio tambahan).
+  - **Sabda Kerajaan Hype** dengan mode `smart` (**Hemat Cerdas**): pengumuman Gift/Kudeta/Wahyu pakai **ElevenLabs (`eleven_flash_v2_5`)**, komentar biasa pakai **TTS Indonesia Gratis** + cache SHA-256 & auto-fallback.
+- **Gelar Kebangsawanan Bertingkat (Pemicu Gengsi):**
+  - `🗡️ SENOPATI MUDA` → `👑 ADIPATI PENGUASA` → `🔥 SRI MAHARAJA` → `⚡ PRABU CAKRAWARTIN` (+ banner tantangan otomatis di detik 30, 60, dan 120).
 
 ---
 
-## ⚔️ Menu Interaksi & Gift
+## ⚔️ Menu Pusaka & Gift
 | Pemicu TikTok LIVE | Aksi di Dalam Game |
 | :--- | :--- |
-| 💬 **Komentar** | Munculkan karakter 3D & ikut memanjat bukit emas (+ chat bubble) |
-| ❤️ **Like** | Boost kecepatan lari & percikan energi |
-| ➕ **Follow** | Boost starter & nyala obor istana |
-| 🌹 **Mawar** *(1–4 koin)* | 💣 **Bom Kudeta** — lempar bom 3D ke Tahta |
-| 🫰 **Jari Hati / Kopi** *(5–29 koin)* | 🛡️ **Tameng Emas + Jetpack** — melesat ke puncak + 3 tameng |
-| 🍩 **Donat** *(30–99 koin)* | ⚡ **Titan Petir Raksasa** — jadi raksasa emas, sikat lawan & rebut Tahta |
-| 👑 **Mahkota / Corgi / Paus / Singa** *(100+ koin)* | ☄️ **Kiamat Meteor Sultan** — hujan meteor & koin emas, kudeta mutlak + kebal 20 detik |
+| 💬 **Komen** | **Serbu Candi** — Prajurit ber-Udeng masuk lewat Candi Bentar (+ chat bubble) |
+| ❤️ **Like** | **Ajian Langkah Angin** — Boost kecepatan lari menaiki tangga |
+| ➕ **Follow** | **Api Suci Candi Menyala** + boost starter |
+| 🌹 **Mawar** *(1–4 koin)* | 💣 **Meriam Cetbang** — Tembakkan bola api meriam kuno Majapahit ke Singgasana |
+| 🫰 **Jari Hati / Kopi** *(5–29 koin)* | 🛡️ **Perisai Mandala Surya** — Lompatan sakti + 3 lapis perisai emas |
+| 🍩 **Donat** *(30–99 koin)* | ⚡ **Ajian Raksasa Gatotkaca** — Membesar berlapis emas, sikat lawan & rebut Tahta |
+| 👑 **Sultan** *(100+ koin)* | ☄️ **Wahyu Meteor & Gobog Emas** — Hujan meteor lahar & koin Gobog kuno, kudeta mutlak + 5 perisai + kebal 20 detik |
 
 *(Game hiburan interaktif — tidak menjanjikan hadiah uang atau barang fisik kepada penonton.)*
 
@@ -49,7 +48,7 @@
    ```
 2. Buka **`http://localtest.me:3430/panel.html`** di Chrome:
    - Masukkan **`@username`** TikTok kamu → klik **Hubungkan ke TikTok LIVE**.
-   - *(Opsional)* Masukkan **API Key ElevenLabs** kamu di bagian **ElevenLabs TTS & Hemat Kuota** untuk suara Sultan dramatis.
+   - *(Opsional)* Masukkan **API Key ElevenLabs** kamu di bagian **ElevenLabs TTS & Hemat Kuota**.
 3. Di **TikTok LIVE Studio**:
    - Klik **+ Tambah → Tautan**
    - Tempel: `http://localtest.me:3430/game.html?live=1`
@@ -59,16 +58,9 @@
 ---
 
 ## 🎨 Regenerasi Aset Blender 5.3 (Opsional)
-Jika kamu ingin mengubah bentuk tahta, karakter, atau properti 3D:
 ```bash
 blender --background --factory-startup --python blender/build_assets.py
 ```
-Script akan memperbarui ketiga file `.glb` di `public/assets/models/`:
-- `royal_arena.glb`
-- `royal_character.glb`
-- `gift_props.glb`
-
----
 
 ## 🧪 Pengujian
 ```bash
@@ -76,4 +68,4 @@ npm test
 ```
 
 ## 🔒 Keamanan File Konfigurasi
-API key ElevenLabs dan konfigurasi akun disimpan **secara lokal** di `.tts-config.json` dan `.tiktok-config.json` (keduanya diabaikan oleh `.gitignore` dan tidak pernah dikirim ke GitHub atau dikembalikan mentah lewat API). Lihat `.env.example` untuk referensi variabel lingkungan.
+API key ElevenLabs dan konfigurasi akun disimpan **secara lokal** di `.tts-config.json` dan `.tiktok-config.json` (keduanya diabaikan oleh `.gitignore` dan tidak pernah diunggah ke GitHub). Lihat `.env.example` untuk referensi variabel lingkungan.
