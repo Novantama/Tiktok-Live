@@ -253,6 +253,8 @@ test('HTTP server serves pages, new UI/VFX assets, ego controls, direct TikTok L
       '/assets/ui/frame_maharaja_gold.png',
       '/assets/ui/frame_mythic_cakrawartin.png',
       '/assets/ui/badge_bounty_keris.png',
+      '/assets/ui/icon_pusaka_petir.png',
+      '/assets/ui/icon_pusaka_meteor.png',
       '/assets/ui/banner_coronation_scroll.png',
     ]) {
       const aRes = await fetch(`${base}${assetPath}`);
@@ -393,6 +395,48 @@ test('HTTP server serves pages, new UI/VFX assets, ego controls, direct TikTok L
     const playJson = await playRes.json();
     assert.equal(playJson.ok, true);
     assert.equal(playJson.trigger.mode, 'war');
+  } finally {
+    await app.stop();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Pre-LIVE continuous room simulator starts and stops cleanly', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahta-sim-'));
+  const app = createAppServer({
+    port: 0,
+    autoConnectTikTok: false,
+    configPath: path.join(tmpDir, 'tts.json'),
+    tiktokConfigPath: path.join(tmpDir, 'tiktok.json'),
+    hallOfFamePath: path.join(tmpDir, 'hof.json'),
+  });
+
+  try {
+    const { port } = await app.start();
+    const base = `http://127.0.0.1:${port}`;
+
+    const startRes = await fetch(`${base}/api/ego/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'live_sim_start' }),
+    });
+    assert.equal(startRes.status, 200);
+    const startJson = await startRes.json();
+    assert.equal(startJson.ok, true);
+    assert.equal(startJson.liveSimRunning, true);
+
+    const statusRes = await fetch(`${base}/api/status`);
+    const statusJson = await statusRes.json();
+    assert.equal(statusJson.liveSimRunning, true);
+
+    const stopRes = await fetch(`${base}/api/ego/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'live_sim_stop' }),
+    });
+    assert.equal(stopRes.status, 200);
+    const stopJson = await stopRes.json();
+    assert.equal(stopJson.liveSimRunning, false);
   } finally {
     await app.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });

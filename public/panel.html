@@ -49,7 +49,8 @@
       <div class="sim-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
         <button id="p-sudden-death" class="btn btn-danger" type="button">⚡ Perang Cepat (2x): OFF</button>
         <button id="p-bounty-rush" class="btn btn-gold" type="button">💀 Picu Sayembara 2x (30s)</button>
-        <button id="p-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang Sultan (Auto)</button>
+        <button id="p-live-sim" class="btn btn-gold" type="button">🎬 Simulasi LIVE Penuh: OFF</button>
+        <button id="p-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang (18d Rekam)</button>
         <button class="btn" type="button" data-provoke="taunt_challengers">📢 Tantang Sultan Lain</button>
         <button class="btn" type="button" data-provoke="taunt_bounty">📢 Umumkan Sayembara</button>
         <button class="btn" type="button" data-provoke="taunt_war">📢 Tabuh Genderang Perang</button>
@@ -92,6 +93,10 @@
       <div class="link-box">
         <code id="link-test">http://localtest.me:3430/game.html</code>
         <button class="btn" type="button" data-copy="link-test">Salin Tes</button>
+      </div>
+      <div class="link-box">
+        <code id="link-safezone">http://localtest.me:3430/game.html?live=1&amp;safezone=1</code>
+        <button class="btn" type="button" data-copy="link-safezone">Salin Cek Safe-Zone</button>
       </div>
       <div class="stats-grid">
         <div class="metric-box"><div id="m-chats" class="metric-val">0</div><div class="metric-lbl">Komentar</div></div>
@@ -220,6 +225,7 @@
   <script>
     const RANDOM_NAMES = ['sari.manis', 'budi_77', 'rina22', 'eko_boss', 'dewi.vip', 'joko_king', 'lala_99', 'agus.pro', 'bimo_sultan', 'putri_zz'];
     let currentSuddenDeath = false;
+    let currentLiveSim = false;
 
     function randomName() {
       return RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
@@ -379,8 +385,16 @@
       sendEgoControl({ action: 'bounty_rush', durationSec: 30 }, 'Sayembara 2x aktif selama 30 detik!');
     });
 
+    document.getElementById('p-live-sim').addEventListener('click', () => {
+      const next = !currentLiveSim;
+      sendEgoControl(
+        { action: next ? 'live_sim_start' : 'live_sim_stop' },
+        next ? 'Simulasi LIVE penuh berjalan! Buka game.html untuk melihat.' : 'Simulasi LIVE dihentikan.'
+      );
+    });
+
     document.getElementById('p-demo-war').addEventListener('click', () => {
-      sendEgoControl({ action: 'demo_war' }, 'Demo Perang Sultan dimulai di layar game!');
+      sendEgoControl({ action: 'demo_war' }, 'Demo Perang Sultan (18 detik) dimulai di layar game!');
     });
 
     document.querySelectorAll('[data-provoke]').forEach((btn) => {

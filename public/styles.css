@@ -1259,3 +1259,329 @@ body.panel-body {
     animation: none;
   }
 }
+
+/* =========================================================================
+   v2.1 CLEAN BROADCAST HUD & TIKTOK SAFE-ZONE LAYOUT
+   ========================================================================= */
+
+/* TikTok Native UI Safe-Zone Guide (?safezone=1 or toggle in Host Drawer) */
+.tiktok-safezone-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  display: none;
+}
+
+body.safezone-preview .tiktok-safezone-guide {
+  display: block;
+}
+
+.sz-box {
+  position: absolute;
+  border: 1.5px dashed rgba(56, 189, 248, 0.78);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+  font-size: clamp(8px, 1vh, 11px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 4px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.sz-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11.2%;
+}
+
+.sz-chat {
+  left: 2%;
+  bottom: 1.5%;
+  width: 68%;
+  height: 22.5%;
+  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fef3c7;
+}
+
+.sz-actions {
+  right: 2%;
+  bottom: 1.5%;
+  width: 24%;
+  height: 22.5%;
+  border-color: rgba(244, 114, 182, 0.78);
+  background: rgba(244, 114, 182, 0.14);
+  color: #fce7f3;
+}
+
+/* Push HUD below TikTok LIVE top native header in ?live=1 or safezone preview */
+body.live-mode .hud-layer,
+body.safezone-preview .hud-layer {
+  padding-top: clamp(14px, 11.8%, 138px);
+}
+
+/* Slimmer, cleaner Throne Header */
+.throne-header {
+  gap: 5px;
+  padding: clamp(6px, 1vh, 10px) clamp(9px, 2vw, 13px);
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(18, 12, 34, 0.82), rgba(10, 7, 20, 0.76));
+  border: 1px solid rgba(255, 210, 77, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.royal-portrait-wrap {
+  width: clamp(40px, 5.2vh, 54px);
+  height: clamp(40px, 5.2vh, 54px);
+}
+
+.throne-ruler {
+  font-size: clamp(12.5px, 1.75vh, 21px);
+  line-height: 1.1;
+}
+
+.next-tier-pill {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: clamp(8px, 0.95vh, 10.5px);
+  font-weight: 600;
+  color: rgba(224, 242, 254, 0.85);
+}
+
+.stamina-track {
+  height: 4px;
+}
+
+/* Single-Row Auto-Rotating Ticker Deck (Top 3 <-> Prasasti Agung) */
+.ticker-deck {
+  position: relative;
+  height: clamp(20px, 2.5vh, 26px);
+  overflow: hidden;
+}
+
+.ticker-pane {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+.ticker-pane.active-pane {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lb-chip,
+.hof-pill {
+  padding: 2px 6px;
+  font-size: clamp(8px, 0.98vh, 11px);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 210, 77, 0.2);
+}
+
+/* Contextual Floating Sabda Maharaja Bubble (hidden cleanly when idle) */
+.sabda-ticker {
+  margin-top: 5px;
+  align-self: center;
+  max-width: 94%;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, rgba(28, 16, 48, 0.88), rgba(45, 26, 12, 0.86));
+  border: 1px solid rgba(255, 210, 77, 0.55);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.28s ease, transform 0.28s ease, max-height 0.28s ease, margin 0.28s ease, padding 0.28s ease;
+  opacity: 1;
+  max-height: 42px;
+  overflow: hidden;
+}
+
+.sabda-ticker.idle {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  transform: translateY(-6px);
+}
+
+/* Sleeker Duel Banner & TTS Pill */
+.duel-war-banner {
+  margin-top: 5px;
+  padding: 5px 9px;
+}
+
+.tts-pill {
+  margin-top: 5px;
+  max-width: 82%;
+  padding: 4px 10px;
+  background: rgba(10, 7, 22, 0.8);
+}
+
+/* Open Center Arena: Safe-Zone Mid with Slim Right-Edge Gift Dock */
+.safe-zone-mid {
+  margin-top: auto;
+  margin-bottom: 27.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.feed-toast-stack {
+  width: 42%;
+  max-width: 205px;
+  gap: 4px;
+}
+
+.feed-toast {
+  padding: 4px 8px;
+  font-size: clamp(8.5px, 1.02vh, 11.5px);
+  background: rgba(12, 8, 24, 0.72);
+  border-radius: 8px;
+}
+
+/* Ultra-Slim Vertical Gift Dock (Right Edge, ~22% width instead of 52%) */
+.gift-dock {
+  width: clamp(92px, 23%, 130px);
+  padding: 6px 6px 7px;
+  border-radius: 14px;
+  background: rgba(12, 8, 24, 0.68);
+  border: 1px solid rgba(255, 210, 77, 0.36);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+}
+
+.gift-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 210, 77, 0.2);
+}
+
+.dock-label {
+  font-size: clamp(7.5px, 0.9vh, 10px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--color-gold);
+}
+
+.dock-count {
+  font-family: var(--font-mono);
+  font-size: clamp(7.5px, 0.9vh, 10px);
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.gift-dock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.gift-dock-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gift-dock-item.tier-3 {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.gift-dock-item.tier-4 {
+  border-color: rgba(255, 210, 77, 0.52);
+  background: rgba(255, 194, 46, 0.16);
+}
+
+.gift-dock-item.tier-5 {
+  border-color: rgba(255, 243, 176, 0.72);
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.24), rgba(255, 210, 77, 0.22));
+}
+
+.dock-ico {
+  width: clamp(18px, 2.3vh, 24px);
+  height: clamp(18px, 2.3vh, 24px);
+  display: grid;
+  place-items: center;
+  font-size: clamp(13px, 1.65vh, 18px);
+  flex-shrink: 0;
+}
+
+.dock-img {
+  width: clamp(20px, 2.5vh, 26px);
+  height: clamp(20px, 2.5vh, 26px);
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(255, 200, 60, 0.55));
+}
+
+.dock-meta {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.08;
+}
+
+.dock-meta strong {
+  font-size: clamp(8px, 0.98vh, 11px);
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-meta em {
+  font-style: normal;
+  font-size: clamp(7.5px, 0.88vh, 10px);
+  font-weight: 700;
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+/* Clean Compact Footer Above TikTok Chat Safe Zone */
+.live-footer-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 24.4%;
+  transform: translateX(-50%);
+  width: 92%;
+  text-align: center;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  z-index: 6;
+}
+
+.live-footer-hint {
+  font-size: clamp(8.5px, 1vh, 11.5px);
+  font-weight: 800;
+  color: #fef08a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.live-footer-wrap .live-footer-disclaimer {
+  position: static;
+  transform: none;
+  width: 100%;
+  font-size: clamp(7.5px, 0.86vh, 10px);
+  color: rgba(226, 232, 240, 0.68);
+}

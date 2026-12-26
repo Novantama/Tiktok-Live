@@ -5,8 +5,12 @@ if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
 
 const params = new URLSearchParams(window.location.search);
 const isLiveMode = params.get('live') === '1';
+const isSafeZonePreview = params.get('safezone') === '1';
 if (isLiveMode) {
   document.body.classList.add('live-mode');
+}
+if (isSafeZonePreview) {
+  document.body.classList.add('safezone-preview');
 }
 
 const MAX_PLAYERS = 28;
@@ -47,9 +51,11 @@ const nextTierPillEl = document.getElementById('next-tier-pill');
 const reignTimerEl = document.getElementById('reign-timer');
 const shieldPillEl = document.getElementById('shield-pill');
 const staminaFillEl = document.getElementById('stamina-fill');
+const sabdaTickerEl = document.getElementById('sabda-ticker');
 const sabdaBadgeEl = document.getElementById('sabda-badge');
 const sabdaTextEl = document.getElementById('sabda-text');
 const leaderboardEl = document.getElementById('leaderboard-strip');
+const hofStripEl = document.getElementById('hof-strip');
 const hofSpenderEl = document.getElementById('hof-spender');
 const hofReignEl = document.getElementById('hof-reign');
 const hofSlayerEl = document.getElementById('hof-slayer');
@@ -96,6 +102,9 @@ let lastDethronedBy = null;
 let hitMilestones = new Set();
 let alertTimeout = null;
 let comboHideTimeout = null;
+let sabdaHideTimeout = null;
+let sabdaVisible = false;
+let liveSimRunning = false;
 let skyFlashTimer = 0;
 let skyFlashColor = 0x3a1c14;
 let shakeIntensity = 0;
@@ -603,12 +612,12 @@ function addFeedToast(text, kind = 'chat') {
   div.className = `feed-toast ${kind}`;
   div.textContent = text;
   feedToastStackEl.appendChild(div);
-  while (feedToastStackEl.children.length > 4) {
+  while (feedToastStackEl.children.length > 2) {
     feedToastStackEl.removeChild(feedToastStackEl.firstChild);
   }
   setTimeout(() => {
     if (div.parentNode) div.remove();
-  }, 6500);
+  }, 3200);
 }
 
 function reportServerEgo(action, payload = {}) {
@@ -707,29 +716,30 @@ function updateHud() {
     throneHeaderEl.classList.add('crowned');
     throneHeaderEl.classList.toggle('mythic', isMythic);
     const bounty = getCurrentBounty();
-    bountyPillEl.textContent = `💀 SAYEMBARA: +${bounty} POIN`;
+    bountyPillEl.textContent = `💀 +${bounty}`;
+    bountyPillEl.classList.remove('hidden');
     bountyPillEl.classList.toggle('rush', egoState.bountyRushActive);
     if (prestige.next && prestige.secToNext > 0) {
       nextTierPillEl.textContent = `⏳ ${prestige.secToNext}s → ${prestige.next.title.replace(/^[^\s]+\s/, '')}`;
     } else {
       nextTierPillEl.textContent = '🌟 PUNCAK KEABADIAN!';
     }
-    if (currentDecree) {
-      sabdaBadgeEl.textContent = `📜 SABDA @${king.uniqueId.slice(0, 10)}`;
+    if (currentDecree && sabdaVisible) {
+      sabdaBadgeEl.textContent = `📜 @${king.uniqueId.slice(0, 10)}`;
       sabdaTextEl.textContent = `"${currentDecree}"`;
+      sabdaTickerEl?.classList.remove('idle');
     } else {
-      sabdaBadgeEl.textContent = '📜 SABDA';
-      sabdaTextEl.textContent = `@${king.uniqueId}, ketik komentar untuk menyiarkan Sabda Maharaja!`;
+      sabdaTickerEl?.classList.add('idle');
     }
   } else {
-    rulerNameEl.textContent = 'TAHTA LOWONG — KOMEN REBUT WAHYU!';
+    rulerNameEl.textContent = 'TAHTA LOWONG — KOMEN REBUT!';
     rulerNameEl.classList.add('empty');
     throneHeaderEl.classList.remove('crowned', 'mythic');
-    bountyPillEl.textContent = '👑 REBUT TAHTA PERTAMA!';
+    bountyPillEl.classList.add('hidden');
     bountyPillEl.classList.remove('rush');
-    nextTierPillEl.textContent = '💬 KOMEN = SERBU';
-    sabdaBadgeEl.textContent = '📜 SABDA';
-    sabdaTextEl.textContent = 'Komentar saat bertahta akan tampil sebagai Sabda Maharaja!';
+    nextTierPillEl.textContent = '💬 Komen untuk serbu Singgasana';
+    sabdaVisible = false;
+    sabdaTickerEl?.classList.add('idle');
   }
 
   updateRulerPortrait(king, isMythic);
@@ -740,7 +750,7 @@ function updateHud() {
     : `🛡️ ${kingShields}`;
   shieldPillEl.classList.toggle('invuln', kingInvulnTimer > 0);
   staminaFillEl.style.width = `${Math.max(0, Math.min(100, king ? kingStamina : 100))}%`;
-  challengerCountEl.textContent = `${players.size} prajurit`;
+  challengerCountEl.textContent = `${players.size}⚔️`;
 
   const top3 = [...players.values()]
     .sort((a, b) => b.score - a.score)
@@ -2305,6 +2315,32 @@ function bindHostControls() {
     ensureAudioContext();
     reportServerEgo('demo_war');
   });
+
+  const liveSimBtn = document.getElementById('btn-live-sim');
+  if (liveSimBtn) {
+    liveSimBtn.addEventListener('click', () => {
+      ensureAudioContext();
+      reportServerEgo(liveSimRunning ? 'live_sim_stop' : 'live_sim_start');
+    });
+  }
+
+  const szBtn = document.getElementById('btn-safezone-toggle');
+  if (szBtn) {
+    szBtn.addEventListener('click', () => {
+      document.body.classList.toggle('safezone-preview');
+      const on = document.body.classList.contains('safezone-preview');
+      szBtn.textContent = on ? '📐 Safe-Zone TikTok: ON' : '📐 Cek Safe-Zone TikTok';
+    });
+  }
+
+  // Auto-rotate slim ticker deck between Top 3 & Prasasti Agung every 6.5s
+  let tickerPaneIdx = 0;
+  setInterval(() => {
+    if (!leaderboardEl || !hofStripEl) return;
+    tickerPaneIdx = (tickerPaneIdx + 1) % 2;
+    leaderboardEl.classList.toggle('active-pane', tickerPaneIdx === 0);
+    hofStripEl.classList.toggle('active-pane', tickerPaneIdx === 1);
+  }, 6500);
 
   document.querySelectorAll('[data-sim]').forEach((btn) => {
     btn.addEventListener('click', async () => {

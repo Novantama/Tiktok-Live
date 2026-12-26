@@ -27,6 +27,12 @@
     <canvas id="arena-canvas"></canvas>
     <canvas id="fallback-canvas"></canvas>
 
+    <div id="tiktok-safezone-guide" class="tiktok-safezone-guide" aria-hidden="true">
+      <div class="sz-box sz-top">UI BAWAAN TIKTOK (Profil Host • Penonton • Tutup)</div>
+      <div class="sz-box sz-chat">AREA CHAT KOMENTAR TIKTOK</div>
+      <div class="sz-box sz-actions">GIFT &amp; SHARE</div>
+    </div>
+
     <div class="hud-layer">
       <header id="throne-header" class="throne-header">
         <div class="throne-top-row">
@@ -52,14 +58,11 @@
             </div>
             <div class="throne-text">
               <div class="throne-label-row">
-                <span class="throne-label">MAHARAJA PENGUASA TAHTA</span>
                 <span id="royal-title-pill" class="royal-title-pill">TAHTA LOWONG</span>
+                <span id="bounty-pill" class="bounty-pill hidden">💀 +150</span>
               </div>
-              <span id="ruler-name" class="throne-ruler username empty">TAHTA LOWONG — KOMEN REBUT WAHYU!</span>
-              <div id="bounty-row" class="bounty-row">
-                <span id="bounty-pill" class="bounty-pill">💀 SAYEMBARA: +150 POIN</span>
-                <span id="next-tier-pill" class="next-tier-pill">⏳ REBUT TAHTA</span>
-              </div>
+              <span id="ruler-name" class="throne-ruler username empty">TAHTA LOWONG — KOMEN REBUT!</span>
+              <span id="next-tier-pill" class="next-tier-pill">💬 Komen untuk serbu Singgasana</span>
             </div>
           </div>
           <div class="throne-stats">
@@ -72,39 +75,38 @@
           <div id="stamina-fill" class="stamina-fill" style="width: 100%"></div>
         </div>
 
-        <div id="sabda-ticker" class="sabda-ticker">
-          <span id="sabda-badge" class="sabda-badge">📜 SABDA</span>
-          <span id="sabda-text" class="sabda-text username">Komentar saat bertahta akan tampil sebagai Sabda Maharaja!</span>
-        </div>
-
-        <div class="leaderboard-strip" id="leaderboard-strip" aria-label="Top 3 Sultan">
-          <div class="lb-chip rank-1"><span class="lb-rank">#1</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-          <div class="lb-chip"><span class="lb-rank">#2</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-          <div class="lb-chip"><span class="lb-rank">#3</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-        </div>
-
-        <div class="hof-strip" id="hof-strip" aria-label="Prasasti Agung Sesi Ini">
-          <div class="hof-pill">
-            <span class="hof-ico">💎</span>
-            <span class="hof-lbl">SULTAN:</span>
-            <span id="hof-spender" class="hof-val username">—</span>
+        <div class="ticker-deck" id="ticker-deck" aria-label="Papan Peringkat & Prasasti">
+          <div class="leaderboard-strip ticker-pane active-pane" id="leaderboard-strip" aria-label="Top 3 Sultan">
+            <div class="lb-chip rank-1"><span class="lb-rank">#1</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
+            <div class="lb-chip"><span class="lb-rank">#2</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
+            <div class="lb-chip"><span class="lb-rank">#3</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
           </div>
-          <div class="hof-pill">
-            <span class="hof-ico">⏳</span>
-            <span class="hof-lbl">REKOR:</span>
-            <span id="hof-reign" class="hof-val username">—</span>
-          </div>
-          <div class="hof-pill">
-            <span class="hof-ico">⚔️</span>
-            <span class="hof-lbl">ALGOJO:</span>
-            <span id="hof-slayer" class="hof-val username">—</span>
+
+          <div class="hof-strip ticker-pane" id="hof-strip" aria-label="Prasasti Agung Sesi Ini">
+            <div class="hof-pill">
+              <span class="hof-ico">💎</span>
+              <span id="hof-spender" class="hof-val username">—</span>
+            </div>
+            <div class="hof-pill">
+              <span class="hof-ico">⏳</span>
+              <span id="hof-reign" class="hof-val username">—</span>
+            </div>
+            <div class="hof-pill">
+              <span class="hof-ico">⚔️</span>
+              <span id="hof-slayer" class="hof-val username">—</span>
+            </div>
           </div>
         </div>
       </header>
 
+      <div id="sabda-ticker" class="sabda-ticker idle">
+        <span id="sabda-badge" class="sabda-badge">📜 SABDA</span>
+        <span id="sabda-text" class="sabda-text username"></span>
+      </div>
+
       <div id="duel-war-banner" class="duel-war-banner" aria-live="polite">
         <div class="duel-header">
-          <span class="duel-tag">🔥 PERANG SULTAN — ADU GIFT!</span>
+          <span class="duel-tag">🔥 PERANG SULTAN</span>
           <span id="duel-timer" class="duel-timer">15s</span>
         </div>
         <div class="duel-fighters">
@@ -135,26 +137,39 @@
 
       <div id="tts-pill" class="tts-pill" role="status" aria-live="polite">
         <span class="tts-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span id="tts-provider" class="tts-provider">TTS ID</span>
+        <span id="tts-provider" class="tts-provider">TTS</span>
         <span id="tts-text" class="tts-text username">Menunggu interaksi...</span>
       </div>
 
       <div class="safe-zone-mid">
         <div id="feed-toast-stack" class="feed-toast-stack" aria-live="polite"></div>
 
-        <section class="gift-menu-card" aria-label="Menu Aksi Gift">
-          <div class="gift-menu-title">
-            <span>⚔️ MENU PUSAKA</span>
-            <span id="challenger-count">0 prajurit</span>
+        <section class="gift-dock" aria-label="Menu Pusaka Gift">
+          <div class="gift-dock-head">
+            <span class="dock-label">PUSAKA</span>
+            <span id="challenger-count" class="dock-count">0⚔️</span>
           </div>
-          <ul class="gift-menu-list">
-            <li class="gift-menu-item"><span class="trigger">💬 Komen</span><span class="effect">Serbu + Sabda Raja</span></li>
-            <li class="gift-menu-item"><span class="trigger">❤️ Like</span><span class="effect">Langkah Angin</span></li>
-            <li class="gift-menu-item"><span class="trigger">🌹 Mawar</span><span class="effect">💣 Meriam Cetbang</span></li>
-            <li class="gift-menu-item"><span class="trigger">🫰 Jari Hati/Kopi</span><span class="effect">🛡️ Perisai Mandala</span></li>
-            <li class="gift-menu-item"><span class="trigger">🍩 Donat</span><span class="effect">⚡ Aji Gatotkaca</span></li>
-            <li class="gift-menu-item tier-4"><span class="trigger">👑 100+ Koin</span><span class="effect">☄️ Wahyu Meteor!</span></li>
-            <li class="gift-menu-item tier-5"><span class="trigger">🦁 500+ / Singa</span><span class="effect">🌟 Gerhana Dewa!</span></li>
+          <ul class="gift-dock-list">
+            <li class="gift-dock-item">
+              <span class="dock-ico">🌹</span>
+              <span class="dock-meta"><strong>Mawar</strong><em>Bom</em></span>
+            </li>
+            <li class="gift-dock-item">
+              <span class="dock-ico">🫰</span>
+              <span class="dock-meta"><strong>Jari Hati</strong><em>Tameng</em></span>
+            </li>
+            <li class="gift-dock-item tier-3">
+              <img class="dock-img" src="./assets/ui/icon_pusaka_petir.png" alt="Petir" onerror="this.style.display='none'" />
+              <span class="dock-meta"><strong>Donat</strong><em>Petir</em></span>
+            </li>
+            <li class="gift-dock-item tier-4">
+              <img class="dock-img" src="./assets/ui/icon_pusaka_meteor.png" alt="Meteor" onerror="this.style.display='none'" />
+              <span class="dock-meta"><strong>100+</strong><em>Meteor</em></span>
+            </li>
+            <li class="gift-dock-item tier-5">
+              <img class="dock-img" src="./assets/ui/badge_bounty_keris.png" alt="Gerhana" onerror="this.style.display='none'" />
+              <span class="dock-meta"><strong>500+</strong><em>Gerhana</em></span>
+            </li>
           </ul>
         </section>
       </div>
@@ -166,8 +181,11 @@
       <div id="alert-sub" class="alert-sub">Menguasai Singgasana Emas</div>
     </div>
 
-    <div class="live-footer-disclaimer">
-      Game hiburan interaktif LIVE • Tidak menjanjikan hadiah uang/barang fisik
+    <div class="live-footer-wrap">
+      <div class="live-footer-hint">💬 Komen = Serbu &amp; Sabda Raja &nbsp;•&nbsp; ❤️ Tap = Lari Cepat</div>
+      <div class="live-footer-disclaimer">
+        Game hiburan interaktif LIVE • Tidak menjanjikan hadiah uang/barang fisik
+      </div>
     </div>
   </main>
 
@@ -198,7 +216,9 @@
         <button id="btn-sudden-death" class="btn btn-danger" type="button">⚡ Perang Cepat: OFF</button>
         <button id="btn-bounty-rush" class="btn btn-gold" type="button">💀 Sayembara 2x (30s)</button>
         <button id="btn-provoke-tts" class="btn" type="button">📢 Provokasi TTS</button>
-        <button id="btn-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang Sultan</button>
+        <button id="btn-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang (18d)</button>
+        <button id="btn-live-sim" class="btn btn-gold" type="button">🎬 Simulasi LIVE: OFF</button>
+        <button id="btn-safezone-toggle" class="btn" type="button">📐 Cek Safe-Zone TikTok</button>
       </div>
     </section>
 

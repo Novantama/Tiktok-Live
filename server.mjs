@@ -108,6 +108,8 @@ export function createAppServer({
   const egoEngine = createEgoEngine({ storagePath: hallOfFamePath });
   const sseClients = new Set();
   const demoTimers = new Set();
+  let liveSimInterval = null;
+  let liveSimTick = 0;
   const recentStats = {
     totalEvents: 0,
     chats: 0,
@@ -138,6 +140,7 @@ export function createAppServer({
       tiktok: tiktokClient.getStatus(),
       tts: ttsService.getPublicConfig(),
       ego: egoEngine.getPublicState(),
+      liveSimRunning: Boolean(liveSimInterval),
       stats: { ...recentStats },
       clients: sseClients.size,
       links: {
@@ -207,6 +210,7 @@ export function createAppServer({
 
   function runDemoSultanWar() {
     clearDemoTimers();
+      stopLiveSimulation();
     const script = [
       { delay: 0, packet: { event: 'chat', data: { uniqueId: 'raden_bima', nickname: 'Raden Bima', comment: 'Singgasana Nusantara milikku!' } } },
       { delay: 900, packet: { event: 'gift', data: { uniqueId: 'raden_bima', nickname: 'Raden Bima', giftName: 'Jari Hati', diamondCount: 5, repeatCount: 1, giftType: 1, repeatEnd: true } } },
@@ -224,6 +228,95 @@ export function createAppServer({
       timer.unref?.();
       demoTimers.add(timer);
     }
+  }
+
+  function stopLiveSimulation() {
+    if (liveSimInterval) {
+      clearInterval(liveSimInterval);
+      liveSimInterval = null;
+      broadcast('status', getStatusPayload());
+    }
+  }
+
+  function startLiveSimulation() {
+    clearDemoTimers();
+      stopLiveSimulation();
+    stopLiveSimulation();
+    liveSimTick = 0;
+
+    const roster = [
+      { uniqueId: 'raden_bima', nickname: 'Raden Bima' },
+      { uniqueId: 'ratu_kencana', nickname: 'Ratu Kencana' },
+      { uniqueId: 'sultan_kalimantan', nickname: 'Sultan Kaltim' },
+      { uniqueId: 'putri_majapahit', nickname: 'Putri Majapahit' },
+      { uniqueId: 'arya_wijaya88', nickname: 'Arya Wijaya' },
+      { uniqueId: 'prabu_sultan99', nickname: 'Prabu Sultan' },
+      { uniqueId: 'dewi_surya', nickname: 'Dewi Surya' },
+      { uniqueId: 'gajah_mada_id', nickname: 'Gajah Mada' },
+    ];
+    const chats = [
+      'Serbu Candi, rebut Singgasana!',
+      'Minggir semua, tahta ini milikku!',
+      'Ada yang berani kudeta aku?',
+      'Wah keren banget arena 3D-nya!',
+      'Gas perang sultan malam ini!',
+      'Tunduk di hadapan Maharaja!',
+    ];
+
+    const runStep = () => {
+      const step = liveSimTick++;
+      const actor = roster[step % roster.length];
+      const rival = roster[(step + 2) % roster.length];
+
+      if (step === 0) {
+        processIncomingPacket({ event: 'chat', data: { ...actor, comment: 'Singgasana Nusantara milikku!' } });
+        return;
+      }
+      if (step % 11 === 10) {
+        processIncomingPacket({
+          event: 'gift',
+          data: { ...rival, giftName: 'Singa', diamondCount: 29999, repeatCount: 1, giftType: 0, repeatEnd: true },
+        });
+        return;
+      }
+      if (step % 7 === 5) {
+        processIncomingPacket({
+          event: 'gift',
+          data: { ...rival, giftName: 'Mahkota', diamondCount: 150, repeatCount: 1, giftType: 0, repeatEnd: true },
+        });
+        return;
+      }
+      if (step % 4 === 2) {
+        processIncomingPacket({
+          event: 'gift',
+          data: { ...actor, giftName: 'Donat', diamondCount: 30, repeatCount: 1, giftType: 1, repeatEnd: true },
+        });
+        return;
+      }
+      if (step % 3 === 1) {
+        const g = step % 6 === 1
+          ? { giftName: 'Jari Hati', diamondCount: 5 }
+          : { giftName: 'Mawar', diamondCount: 1 };
+        processIncomingPacket({
+          event: 'gift',
+          data: { ...actor, ...g, repeatCount: 1, giftType: 1, repeatEnd: true },
+        });
+        return;
+      }
+      if (step % 5 === 3) {
+        processIncomingPacket({ event: 'follow', data: { ...actor } });
+        return;
+      }
+      processIncomingPacket({
+        event: 'chat',
+        data: { ...actor, comment: chats[step % chats.length] },
+      });
+    };
+
+    runStep();
+    liveSimInterval = setInterval(runStep, 2200);
+    liveSimInterval.unref?.();
+    broadcast('status', getStatusPayload());
   }
 
   const tiktokClient = createTikTokLiveClient({
@@ -389,8 +482,21 @@ export function createAppServer({
         }
 
         if (action === 'demo_war') {
+          stopLiveSimulation();
           runDemoSultanWar();
           sendJson(res, 200, { ok: true, message: 'Demo Perang Sultan dimulai!' });
+          return;
+        }
+
+        if (action === 'live_sim_start') {
+          startLiveSimulation();
+          sendJson(res, 200, { ok: true, liveSimRunning: true, message: 'Simulasi LIVE penuh aktif!' });
+          return;
+        }
+
+        if (action === 'live_sim_stop') {
+          stopLiveSimulation();
+          sendJson(res, 200, { ok: true, liveSimRunning: false, message: 'Simulasi LIVE dihentikan.' });
           return;
         }
 
@@ -536,6 +642,7 @@ export function createAppServer({
   async function stop() {
     clearInterval(heartbeat);
     clearDemoTimers();
+      stopLiveSimulation();
     await tiktokClient.disconnect();
     for (const clientRes of sseClients) {
       try {

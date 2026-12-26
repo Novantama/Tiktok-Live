@@ -8,7 +8,16 @@
 
 ---
 
-## 🔥 Fitur Baru v2 — Edisi Perang Sultan
+## 🔥 Fitur Baru v2.1 — Clean Broadcast HUD & Pre-LIVE Simulator
+- **Clean Broadcast HUD (Ramah Safe-Zone TikTok LIVE):**
+  - Top safe-zone otomatis saat `?live=1` supaya tidak tertutup profil host, jumlah penonton, dan tombol tutup bawaan TikTok.
+  - **Auto-Rotating Ticker:** *Top 3 Ronde* dan *Prasasti Agung* berbagi 1 baris ramping bergantian otomatis tiap 6,5 detik.
+  - **Sabda Maharaja Kontekstual:** Muncul sebagai floating pill saat Maharaja berkomentar lalu memudar otomatis setelah 9 detik.
+  - **Vertical Gift Dock Ramping (tepi kanan ~22%):** 5 tombol pusaka vertikal lengkap dengan ikon baru `icon_pusaka_petir.png` & `icon_pusaka_meteor.png`.
+  - **Overlay Cek Safe-Zone TikTok:** Buka `http://localtest.me:3430/game.html?live=1&safezone=1` atau klik **📐 Cek Safe-Zone TikTok** di drawer Host.
+- **Simulasi LIVE Penuh (Pre-LIVE Simulator):** Klik **🎬 Simulasi LIVE Penuh** di `/panel.html` atau drawer Host untuk mensimulasikan room ramai berkelanjutan (komen, follow, duel, kudeta, dan semua tier gift) sebelum siaran beneran!
+
+## 🔥 Fitur v2 — Edisi Perang Sultan
 - **Prasasti Agung (Hall of Fame Sesi Lokal):** Mencatat & menampilkan *Sultan Tertinggi* (`topSpender`), *Reign Terlama* (`longestReign`), dan *Penakluk Terbanyak* (`topSlayer`) secara real-time di HUD dan panel host (tersimpan lokal di `.hall-of-fame.json`, diabaikan Git).
 - **7-Tier Gelar Kebangsawanan:** `🗡️ SENOPATI MUDA` → `🛡️ TUMENGGUNG SAKTI` → `👑 ADIPATI PENGUASA` → `🔥 SRI MAHARAJA` → `🐉 PRABU NAGA SURYA` → `⚡ PRABU CAKRAWARTIN` → `🌟 DEWA MAHARAJA ABADI` (naik berdasarkan lama bertahta atau total koin).
 - **Tier 5 Mythic — Gerhana Cakrawartin (500+ koin / Singa / Galaxy / Universe / Istana):** Animasi spekta layar penuh, bingkai sayap Garuda Mythic, banner gulungan penobatan, ledakan cahaya *Wahyu Keraton* 3D (`wahyu_flare_vfx.png`), dan lantai **Mandala Surya** berputar (`aura_mandala_surya.png`).
