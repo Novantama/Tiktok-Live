@@ -217,3 +217,30 @@ test('v2 engine handles levels, shifts, mini-games, biro jodoh, cameos, and loya
 
   fs.rmSync(recPath, { force: true });
 });
+
+test('seat manager prevents jodoh/chess and queue slot collisions under crowd flood', () => {
+  const recPath = tempRecordsPath('seats');
+  const engine = createWarkopEngine({ recordsPath: recPath, timersEnabled: false });
+
+  // Pair 2 jodoh users -> must get distinct corner seats (0 and 1)
+  engine.handleComment({ userId: 'j1', nickname: 'J1', comment: 'jodoh' });
+  engine.handleComment({ userId: 'j2', nickname: 'J2', comment: 'jodoh' });
+  const snapJ = engine.getSnapshot();
+  const j1 = snapJ.customers.find((c) => c.userId === 'j1');
+  const j2 = snapJ.customers.find((c) => c.userId === 'j2');
+  assert.notEqual(j1.seatIndex, j2.seatIndex);
+
+  // Flood 26 unique users with active non-seated states so queue fills and wraps
+  for (let i = 0; i < 24; i += 1) {
+    engine.handleComment({ userId: `q${i}`, nickname: `Q${i}`, comment: 'wifi' });
+  }
+  const snapAll = engine.getSnapshot();
+  const seen = new Set();
+  for (const c of snapAll.customers) {
+    const key = `${c.seatType}:${c.seatIndex}`;
+    assert.equal(seen.has(key), false, `Duplicate seat detected: ${key}`);
+    seen.add(key);
+  }
+
+  fs.rmSync(recPath, { force: true });
+});

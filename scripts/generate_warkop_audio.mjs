@@ -565,22 +565,24 @@ async function main() {
     console.log(`[SAMPLE MODE] Men-generate ${targetVoices.length} klip uji coba: ${targetVoices.map((s) => s.id).join(', ')}`);
   }
 
+  let budgetExhausted = false;
   for (const spec of VOICE_SPECS) {
     const outPath = path.join(VOICE_DIR, `${spec.id}.mp3`);
-    const shouldGenerate = SAMPLE_ONLY
+    const shouldGenerate = !budgetExhausted && (SAMPLE_ONLY
       ? SAMPLE_IDS.has(spec.id)
-      : (FORCE_VOICE || !fs.existsSync(outPath));
+      : (FORCE_VOICE || !fs.existsSync(outPath)));
 
     if (shouldGenerate) {
       if (estRemaining < SAFETY_RESERVE_CREDITS) {
         console.warn(`Stopping voice generation to preserve reserve (~${estRemaining} left).`);
-        break;
+        budgetExhausted = true;
+      } else {
+        const { bytes, modelUsed } = await genVoice(apiKey, voiceIds, spec, outPath, activeModelRef, apiPlanRef);
+        estRemaining -= stripAudioTags(spec.text).length;
+        generatedCount += 1;
+        console.log(`[VOICE:${spec.voice}:${modelUsed}] ${spec.id}.mp3 OK (${Math.round(bytes / 1024)} KB)`);
+        await new Promise((r) => setTimeout(r, 240));
       }
-      const { bytes, modelUsed } = await genVoice(apiKey, voiceIds, spec, outPath, activeModelRef, apiPlanRef);
-      estRemaining -= stripAudioTags(spec.text).length;
-      generatedCount += 1;
-      console.log(`[VOICE:${spec.voice}:${modelUsed}] ${spec.id}.mp3 OK (${Math.round(bytes / 1024)} KB)`);
-      await new Promise((r) => setTimeout(r, 240));
     }
     if (fs.existsSync(outPath)) {
       manifest.voice[spec.id] = `/assets/audio/voice/${spec.id}.mp3`;

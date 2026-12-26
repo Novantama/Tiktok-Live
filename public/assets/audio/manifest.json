@@ -72,7 +72,9 @@
     "v_hansip": "/assets/audio/voice/v_hansip.mp3",
     "v_tahu_emas": "/assets/audio/voice/v_tahu_emas.mp3",
     "v_masak_sukses": "/assets/audio/voice/v_masak_sukses.mp3",
-    "v_pocong": "/assets/audio/voice/v_pocong.mp3"
+    "v_pocong": "/assets/audio/voice/v_pocong.mp3",
+    "v_kunti": "/assets/audio/voice/v_kunti.mp3",
+    "v_naik_kelas": "/assets/audio/voice/v_naik_kelas.mp3"
   },
   "generatedAt": "2026-12-26T12:07:15.399Z",
   "sfx_wav": {
