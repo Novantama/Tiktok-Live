@@ -42,6 +42,8 @@ const SFX_SPECS = [
   { id: 'sfx_ukulele_fals', duration_seconds: 2.2, prompt: 'Comedic slightly out-of-tune amateur ukulele strumming chord progression, funny street busker SFX' },
   { id: 'sfx_kompor_duar', duration_seconds: 2.0, prompt: 'Funny cartoon kitchen stove pop explosion poof with sizzling smoke whoosh, playful game SFX' },
   { id: 'sfx_sound_horeg', duration_seconds: 2.5, prompt: 'Heavy booming Indonesian street sound system bass drop jedag jedug beat loop snippet, energetic comedic party SFX' },
+  { id: 'sfx_kentongan', duration_seconds: 1.5, prompt: 'Indonesian bamboo night watchman kentongan woodblock knocking tok tok tok alert sound effect' },
+  { id: 'sfx_ojol_ting', duration_seconds: 1.2, prompt: 'Bright cheerful delivery app order incoming phone notification ding chime sound effect' },
 ];
 
 const VOICE_SPECS = [
@@ -63,6 +65,14 @@ const VOICE_SPECS = [
   { id: 'v_cabai', voice: 'hype', text: 'Huh hah! Kebanyakan cabai rawit nih!' },
   { id: 'v_emak_razia', voice: 'emak', text: 'Pak! Pulang! Nongkrong mulu!' },
   { id: 'v_borong_sultan', voice: 'netizen', text: 'Alhamdulillah! Satu warkop diborong Bos Besar!' },
+  { id: 'v_naik_kelas', voice: 'netizen', text: 'Mantap! Warkop kita naik kelas!' },
+  { id: 'v_pocong', voice: 'hype', text: 'Waduh, Mas Pocong susah duduk di bangku plastik!' },
+  { id: 'v_kunti', voice: 'mas', text: 'Mbak Kunti ketawa, kirain lagi curhat!' },
+  { id: 'v_tahu_emas', voice: 'hype', text: 'Tahu isi emas terakhir berhasil disikat!' },
+  { id: 'v_masak_sukses', voice: 'mas', text: 'Sepuluh Indomie beres! Makan gratis semua!' },
+  { id: 'v_jodoh', voice: 'netizen', text: 'Cie! Candlelight dinner gorengan nih!' },
+  { id: 'v_hansip', voice: 'hype', text: 'Aman mas? Ronda malam dulu!' },
+  { id: 'v_gacha', voice: 'mas', text: 'Racikan spesial anti mainstream meluncur!' },
 ];
 
 function loadApiKey() {

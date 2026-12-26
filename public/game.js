@@ -349,6 +349,27 @@ let tumpengObj = null;
 let truckObj = null;
 let goldChairObj = null;
 let rainGroup = null;
+// v2 objects
+let standingFanObj = null;
+let retroTvObj = null;
+let discoBallObj = null;
+let tahuEmasObj = null;
+let candleDinnerObj = null;
+let pocongObj = null;
+let kuntiObj = null;
+let ojolObj = null;
+let motorObj = null;
+let hansipObj = null;
+const kittenObjs = [];
+const cushionObjs = [];
+const ledBulbObjs = [];
+let discoLight = null;
+let jodohLight = null;
+let heartEls = [];
+let currentLevel = 1;
+let currentShift = 'sore';
+let tahuWinUntil = 0;
+let tahuWinnerId = null;
 
 function enableShadows(root) {
   root.traverse((obj) => {
@@ -542,6 +563,124 @@ async function initAssets() {
     scene.add(truckObj);
   }
 
+  // v2 Level 2 & 3 Props
+  standingFanObj = propTemplates.Prop_StandingFan?.clone(true);
+  if (standingFanObj) {
+    enableShadows(standingFanObj);
+    standingFanObj.visible = false;
+    standingFanObj.position.set(3.25, 0.0, -1.65);
+    scene.add(standingFanObj);
+  }
+
+  retroTvObj = propTemplates.Prop_RetroTV?.clone(true);
+  if (retroTvObj) {
+    enableShadows(retroTvObj);
+    retroTvObj.visible = false;
+    retroTvObj.position.set(-2.35, 1.38, -2.55);
+    scene.add(retroTvObj);
+  }
+
+  discoBallObj = propTemplates.Prop_DiscoBall?.clone(true);
+  if (discoBallObj) {
+    discoBallObj.visible = false;
+    discoBallObj.position.set(0.0, 3.15, -0.5);
+    scene.add(discoBallObj);
+  }
+  discoLight = new THREE.PointLight('#f472b6', 0.0, 12, 1.5);
+  discoLight.position.set(0, 2.9, -0.3);
+  scene.add(discoLight);
+
+  tahuEmasObj = propTemplates.Prop_TahuEmas?.clone(true);
+  if (tahuEmasObj) {
+    tahuEmasObj.visible = false;
+    tahuEmasObj.position.set(-1.3, 1.95, -2.15);
+    scene.add(tahuEmasObj);
+  }
+
+  candleDinnerObj = propTemplates.Prop_CandleDinner?.clone(true);
+  if (candleDinnerObj) {
+    candleDinnerObj.visible = false;
+    candleDinnerObj.position.set(-3.55, 0.73, 0.75);
+    scene.add(candleDinnerObj);
+  }
+  jodohLight = new THREE.PointLight('#fb7185', 0.0, 4.5, 1.5);
+  jodohLight.position.set(-3.55, 1.35, 0.75);
+  scene.add(jodohLight);
+
+  // Lv3 cushions on the 12 plastic stools
+  if (propTemplates.Prop_Cushion) {
+    for (const s of MAIN_SEATS) {
+      const c = propTemplates.Prop_Cushion.clone(true);
+      c.visible = false;
+      c.position.set(s.x, 0.43, s.z);
+      scene.add(c);
+      cushionObjs.push(c);
+    }
+  }
+
+  // Lv2 blinking LED bulbs along Spanduk top/bottom
+  const ledGeo = new THREE.SphereGeometry(0.075, 8, 6);
+  const ledColors = ['#facc15', '#f43f5e', '#34d399', '#38bdf8', '#fb923c'];
+  for (let i = 0; i < 9; i += 1) {
+    const m = new THREE.Mesh(
+      ledGeo,
+      new THREE.MeshBasicMaterial({ color: ledColors[i % ledColors.length] }),
+    );
+    m.visible = false;
+    m.position.set(-3.2 + i * 0.8, 3.68, -3.26);
+    scene.add(m);
+    ledBulbObjs.push(m);
+  }
+
+  // v2 Cameo NPCs & Baby Kittens
+  pocongObj = charTemplates.Char_Pocong?.clone(true);
+  if (pocongObj) {
+    enableShadows(pocongObj);
+    pocongObj.visible = false;
+    pocongObj.position.set(3.2, 0.0, 1.8);
+    scene.add(pocongObj);
+  }
+  kuntiObj = charTemplates.Char_Kunti?.clone(true);
+  if (kuntiObj) {
+    enableShadows(kuntiObj);
+    kuntiObj.visible = false;
+    kuntiObj.position.set(3.2, 0.45, 0.6);
+    scene.add(kuntiObj);
+  }
+  ojolObj = charTemplates.Char_Ojol?.clone(true);
+  if (ojolObj) {
+    enableShadows(ojolObj);
+    ojolObj.visible = false;
+    setNamedVis(ojolObj, 'Char_Ojol_Hair_Afro', false);
+    setNamedVis(ojolObj, 'Char_Ojol_Phone_Mesh', false);
+    scene.add(ojolObj);
+  }
+  motorObj = propTemplates.Prop_MotorMatic?.clone(true);
+  if (motorObj) {
+    enableShadows(motorObj);
+    motorObj.visible = false;
+    motorObj.position.set(-6.5, 0.0, 3.9);
+    scene.add(motorObj);
+  }
+  hansipObj = charTemplates.Char_Hansip?.clone(true);
+  if (hansipObj) {
+    enableShadows(hansipObj);
+    hansipObj.visible = false;
+    setNamedVis(hansipObj, 'Char_Hansip_Hair_Afro', false);
+    setNamedVis(hansipObj, 'Char_Hansip_Phone_Mesh', false);
+    scene.add(hansipObj);
+  }
+  if (charTemplates.Char_Kitten) {
+    for (let i = 0; i < 2; i += 1) {
+      const k = charTemplates.Char_Kitten.clone(true);
+      enableShadows(k);
+      k.visible = false;
+      k.position.set(-1.75 + i * 0.5, 0.0, -1.65);
+      scene.add(k);
+      kittenObjs.push(k);
+    }
+  }
+
   // Rain particles
   rainGroup = new THREE.Group();
   const rainGeo = new THREE.BufferGeometry();
@@ -597,6 +736,7 @@ function buildCustomerNode(c) {
     }
     if (o.name === 'Char_Customer_Hair_Afro') o.visible = false;
     if (o.name === 'Char_Customer_Phone_Mesh') o.visible = false;
+    if (o.name === 'Acc_Peci' || o.name === 'Acc_Kacamata' || o.name === 'Acc_Gitar') o.visible = false;
   });
   root.add(mesh);
 
@@ -675,16 +815,56 @@ function syncSnapshot(snap) {
   }
 
   // Update minimal HUD
+  currentLevel = Number(snap.stats?.warkopLevel || 1);
+  currentShift = snap.stats?.shift || 'sore';
+  if ($('hud-level')) $('hud-level').textContent = `Lv.${currentLevel}`;
+  if ($('hud-shift')) $('hud-shift').textContent = snap.stats?.shiftIcon || '🌆';
   $('hud-omzet').textContent = Number(snap.stats?.omzet || 0).toLocaleString('id-ID');
   $('hud-seated').textContent = String(snap.stats?.seatedCount || 0);
   $('hud-cap').textContent = String(snap.stats?.maxCapacity || 14);
   const likePct = Math.min(100, Math.round(((snap.stats?.likeProgress || 0) / (snap.stats?.likeTarget || 300)) * 100));
   $('like-fill').style.width = `${likePct}%`;
 
-  // Contextual random event prompt
+  // Apply Level 2 / Level 3 upgrades visually
+  if (standingFanObj) standingFanObj.visible = currentLevel >= 2;
+  if (retroTvObj) retroTvObj.visible = currentLevel >= 2;
+  for (const lb of ledBulbObjs) lb.visible = currentLevel >= 2;
+  if (discoBallObj) discoBallObj.visible = currentLevel >= 3;
+  for (const cu of cushionObjs) cu.visible = currentLevel >= 3;
+  if (catObj) setNamedVis(catObj, 'Cat_GoldChain', currentLevel >= 3);
+  for (const kit of kittenObjs) kit.visible = Boolean(snap.stats?.kittensActive);
+
+  // Mini-game & Biro Jodoh props
+  if (tahuEmasObj) tahuEmasObj.visible = snap.activeMiniGame?.type === 'tahu_emas';
+  const hasJodoh = Boolean(snap.jodohMatch);
+  if (caturBoardObj) caturBoardObj.visible = !hasJodoh;
+  if (candleDinnerObj) candleDinnerObj.visible = hasJodoh;
+  if (jodohLight) jodohLight.intensity = hasJodoh ? 2.2 : 0.0;
+  if (hasJodoh && heartEls.length === 0) {
+    for (let i = 0; i < 3; i += 1) {
+      const h = document.createElement('div');
+      h.className = 'heart-float';
+      h.textContent = '💖';
+      h.style.animationDelay = `${i * 0.45}s`;
+      overlay.appendChild(h);
+      heartEls.push(h);
+    }
+  } else if (!hasJodoh && heartEls.length > 0) {
+    for (const h of heartEls) h.remove();
+    heartEls = [];
+  }
+
+  // Contextual random event / mini-game prompt
   const ev = snap.activeRandomEvent;
+  const mg = snap.activeMiniGame;
   const promptEl = $('event-prompt');
-  if (ev?.type === 'tukang_parkir') {
+  if (mg?.type === 'tahu_emas') {
+    promptEl.textContent = "🥟 Tahu Emas! Spam 'tahu' / 'ambil'";
+    promptEl.classList.remove('hidden');
+  } else if (mg?.type === 'masak_rombongan') {
+    promptEl.textContent = `🍜 Masak Indomie: ${mg.progress || 0}/${mg.target || 10} ('aduk')`;
+    promptEl.classList.remove('hidden');
+  } else if (ev?.type === 'tukang_parkir') {
     promptEl.textContent = "🦺 Parkir! Komen 'bayar'";
     promptEl.classList.remove('hidden');
   } else if (ev?.type === 'pengamen') {
@@ -697,8 +877,16 @@ function syncSnapshot(snap) {
   byarpetActive = ev?.type === 'byarpet';
   if (parkirObj) parkirObj.visible = ev?.type === 'tukang_parkir';
   if (pengamenObj) pengamenObj.visible = ev?.type === 'pengamen';
-  if (rainGroup) rainGroup.visible = ev?.type === 'hujan_bocor';
+  if (rainGroup) rainGroup.visible = ev?.type === 'hujan_bocor' || currentShift === 'galau';
   if (goldChairObj) goldChairObj.visible = Boolean(activeSultan);
+
+  // Street & Shift Cameos
+  const cameoType = snap.activeCameo?.type || null;
+  if (pocongObj) pocongObj.visible = cameoType === 'pocong';
+  if (kuntiObj) kuntiObj.visible = cameoType === 'kunti';
+  if (ojolObj) ojolObj.visible = cameoType === 'ojol';
+  if (motorObj) motorObj.visible = cameoType === 'ojol';
+  if (hansipObj) hansipObj.visible = cameoType === 'hansip';
 
   // Sync customers
   const activeIds = new Set();
@@ -714,10 +902,14 @@ function syncSnapshot(snap) {
     node.labelEl.classList.toggle('sink', c.state === 'dishwasher');
     const nameSpan = node.labelEl.querySelector('span');
     if (nameSpan) {
+      const accIcon = c.accessory === 'gitar' ? '🎸' : c.accessory === 'kacamata' ? '🕶️' : c.accessory === 'peci' ? '🎫' : '';
       nameSpan.textContent = c.state === 'dishwasher'
         ? `🧽 ${c.nickname} (${c.dishesCount})`
-        : c.isRegular ? `⭐ ${c.nickname}` : c.nickname;
+        : c.isRegular ? `⭐ ${c.nickname}` : accIcon ? `${accIcon} ${c.nickname}` : c.nickname;
     }
+    setNamedVis(node.mesh, 'Acc_Peci', c.accessory === 'peci');
+    setNamedVis(node.mesh, 'Acc_Kacamata', c.accessory === 'kacamata');
+    setNamedVis(node.mesh, 'Acc_Gitar', c.accessory === 'gitar');
     setNamedVis(node.mesh, 'Char_Customer_Hair_Afro', Boolean(c.isAfro));
     setNamedVis(node.mesh, 'Char_Customer_Hair', !c.isAfro);
     setNamedVis(node.mesh, 'Char_Customer_Phone_Mesh', c.state === 'wifi' || c.state === 'mabar' || byarpetActive);
@@ -820,6 +1012,15 @@ function connectSSE() {
         tumpengUntil = now + (a.durationMs || 9000);
       } else if (a.type === 'borong_sultan') {
         shakeIntensity = Math.max(shakeIntensity, 0.18);
+      } else if (a.type === 'tahu_emas_win') {
+        tahuWinUntil = now + (a.durationMs || 3200);
+        tahuWinnerId = a.userId;
+      } else if (a.type === 'cameo_hansip') {
+        playSfx('sfx_kentongan', 0.65);
+      } else if (a.type === 'cameo_ojol') {
+        playSfx('sfx_ojol_ting', 0.55);
+      } else if (a.type === 'level_up') {
+        shakeIntensity = Math.max(shakeIntensity, 0.16);
       }
     } catch { /* ignore */ }
   });
@@ -864,12 +1065,48 @@ function animate(now) {
   lastT = now;
   const t = now * 0.001;
 
-  // Lighting mood (Byarpet 5s blackout!)
-  const targetAmbient = byarpetActive ? 0.08 : 0.85;
+  // Lighting mood (Byarpet 5s blackout + Shift Waktu atmosphere!)
+  const shiftAmbient = currentShift === 'keramat' ? 0.58 : currentShift === 'galau' ? 0.64 : 0.85;
+  const targetAmbient = byarpetActive ? 0.08 : shiftAmbient;
   hemiLight.intensity += (targetAmbient - hemiLight.intensity) * 0.12;
-  keyLight.intensity += ((byarpetActive ? 0.04 : 1.55) - keyLight.intensity) * 0.12;
+  hemiLight.color.set(currentShift === 'keramat' ? '#a78bfa' : currentShift === 'galau' ? '#60a5fa' : '#88a8e8');
+  keyLight.intensity += ((byarpetActive ? 0.04 : (currentShift === 'keramat' ? 1.05 : 1.55)) - keyLight.intensity) * 0.12;
   for (const pl of warmPointLights) {
     pl.intensity += ((byarpetActive ? 0.0 : 1.9) - pl.intensity) * 0.15;
+  }
+
+  // Level 2 LED blinking & Standing Fan oscillation
+  if (currentLevel >= 2) {
+    for (let i = 0; i < ledBulbObjs.length; i += 1) {
+      ledBulbObjs[i].scale.setScalar(Math.sin(t * 7 + i * 0.9) > 0 ? 1.25 : 0.72);
+    }
+    if (standingFanObj) {
+      standingFanObj.traverse((o) => {
+        if (o.name === 'Fan_Head') o.rotation.y = Math.sin(t * 2.2) * 0.65;
+      });
+    }
+  }
+  // Level 3 Disco Ball rotation + sweeping light
+  if (currentLevel >= 3 && discoBallObj) {
+    discoBallObj.rotation.y += dt * 1.4;
+    if (discoLight) {
+      discoLight.intensity = 2.4;
+      discoLight.color.setHSL((t * 0.25) % 1, 0.9, 0.65);
+    }
+  } else if (discoLight) {
+    discoLight.intensity = 0;
+  }
+  if (tahuEmasObj && tahuEmasObj.visible) {
+    tahuEmasObj.rotation.y += dt * 2.5;
+    tahuEmasObj.position.y = 1.95 + Math.sin(t * 4.5) * 0.1;
+  }
+  // Biro Jodoh floating hearts projection
+  if (heartEls.length > 0) {
+    const hp = projectToOverlay(new THREE.Vector3(-3.55, 1.85, 0.75));
+    heartEls.forEach((h, idx) => {
+      h.style.left = `${hp.x + (idx - 1) * 14}px`;
+      h.style.top = `${hp.y}px`;
+    });
   }
 
   // Camera shake (Sound Horeg / Kompor Meledak / Catur Flip)
@@ -899,7 +1136,7 @@ function animate(now) {
     } else if (c.state === 'fleeing') {
       tx = Math.sin(t * 3.8) * 3.4; ty = 0.0; tz = 2.6 + Math.cos(t * 3.8) * 0.9;
       rotY = Math.atan2(Math.cos(t * 3.8) * 3.4, -Math.sin(t * 3.8) * 0.9);
-    } else if (c.seatType === 'chess' && CHESS_SEATS[c.seatIndex]) {
+    } else if ((c.seatType === 'chess' || c.seatType === 'jodoh') && CHESS_SEATS[c.seatIndex]) {
       const seat = CHESS_SEATS[c.seatIndex];
       tx = seat.x; ty = seat.y; tz = seat.z; rotY = seat.rotY;
     } else if (c.seatType === 'main' && MAIN_SEATS[c.seatIndex]) {
@@ -909,18 +1146,30 @@ function animate(now) {
       tx = -2.8 + (c.seatIndex || 0) * 0.8; ty = 0.0; tz = 2.9; rotY = Math.PI;
     }
 
-    if (c.state === 'hiding' && now < emakRaziaUntil) ty -= 0.45;
+    if (c.state === 'hiding') ty -= 0.48;
     if (c.state === 'dance') ty += Math.abs(Math.sin(t * 9 + c.seatIndex)) * 0.18;
     if (c.state === 'wifi') ty += 0.35 + Math.sin(t * 5) * 0.05;
     if (c.state === 'mabar') rotY += Math.sin(t * 14) * 0.12;
     if (c.state === 'spicy') ty += Math.abs(Math.sin(t * 16)) * 0.14;
+    if (c.state === 'melayang') { ty += 0.65 + Math.sin(t * 3.5) * 0.16; rotY += t * 2.2; }
+    if (c.state === 'melotot') { node.mesh.scale.setScalar(1.0 + Math.abs(Math.sin(t * 18)) * 0.08); }
+    else { node.mesh.scale.setScalar(1.0); }
+    if (now < tahuWinUntil && c.userId === tahuWinnerId) ty += 0.48 + Math.sin(t * 4) * 0.08;
 
     node.root.position.lerp(tmpV.set(tx, ty, tz), 0.14);
     node.root.rotation.y = rotY;
     if (c.state === 'dishwasher') {
       node.mesh.rotation.x = Math.sin(t * 10) * 0.12;
+      node.mesh.rotation.z = 0;
+    } else if (c.state === 'pingsan') {
+      node.mesh.rotation.x = 0;
+      node.mesh.rotation.z = 1.15;
+    } else if (c.state === 'crying') {
+      node.mesh.rotation.x = 0.35 + Math.sin(t * 10) * 0.06;
+      node.mesh.rotation.z = 0;
     } else {
       node.mesh.rotation.x = 0;
+      node.mesh.rotation.z = 0;
     }
 
     // Update name pill screen position (raise dishwasher badge slightly so it clears chess player)
@@ -1049,6 +1298,27 @@ function animate(now) {
   // Pengamen wobble
   if (pengamenObj && pengamenObj.visible) {
     pengamenObj.rotation.z = Math.sin(t * 6) * 0.1;
+  }
+
+  // v2 Street & Shift Cameos animations
+  if (pocongObj && pocongObj.visible) {
+    pocongObj.position.y = Math.abs(Math.sin(t * 5.2)) * 0.58;
+    pocongObj.position.x = 2.8 + Math.sin(t * 0.8) * 0.55;
+  }
+  if (kuntiObj && kuntiObj.visible) {
+    kuntiObj.position.y = 0.55 + Math.sin(t * 2.4) * 0.25;
+    kuntiObj.rotation.y = Math.sin(t * 1.1) * 0.35;
+  }
+  if (ojolObj && ojolObj.visible && motorObj) {
+    const x = Math.sin(t * 0.7) * 3.8;
+    motorObj.position.set(x, 0, 3.9);
+    ojolObj.position.set(x - 0.15, 0.35, 3.85);
+    motorObj.rotation.y = Math.cos(t * 0.7) > 0 ? 0 : Math.PI;
+  }
+  if (hansipObj && hansipObj.visible) {
+    const x = Math.sin(t * 0.95) * 4.2;
+    hansipObj.position.set(x, 0, 3.65);
+    hansipObj.rotation.y = Math.cos(t * 0.95) > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
 
   renderer.render(scene, camera);

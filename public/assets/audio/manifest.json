@@ -10,7 +10,9 @@
     "sfx_meong_oren": "/assets/audio/sfx/sfx_meong_oren.mp3",
     "sfx_ukulele_fals": "/assets/audio/sfx/sfx_ukulele_fals.mp3",
     "sfx_kompor_duar": "/assets/audio/sfx/sfx_kompor_duar.mp3",
-    "sfx_sound_horeg": "/assets/audio/sfx/sfx_sound_horeg.mp3"
+    "sfx_sound_horeg": "/assets/audio/sfx/sfx_sound_horeg.mp3",
+    "sfx_kentongan": "/assets/audio/sfx/sfx_kentongan.mp3",
+    "sfx_ojol_ting": "/assets/audio/sfx/sfx_ojol_ting.mp3"
   },
   "voice": {
     "v_kopi": "/assets/audio/voice/v_kopi.mp3",
@@ -30,7 +32,15 @@
     "v_byarpet": "/assets/audio/voice/v_byarpet.mp3",
     "v_cabai": "/assets/audio/voice/v_cabai.mp3",
     "v_emak_razia": "/assets/audio/voice/v_emak_razia.mp3",
-    "v_borong_sultan": "/assets/audio/voice/v_borong_sultan.mp3"
+    "v_borong_sultan": "/assets/audio/voice/v_borong_sultan.mp3",
+    "v_naik_kelas": "/assets/audio/voice/v_naik_kelas.mp3",
+    "v_pocong": "/assets/audio/voice/v_pocong.mp3",
+    "v_kunti": "/assets/audio/voice/v_kunti.mp3",
+    "v_tahu_emas": "/assets/audio/voice/v_tahu_emas.mp3",
+    "v_masak_sukses": "/assets/audio/voice/v_masak_sukses.mp3",
+    "v_jodoh": "/assets/audio/voice/v_jodoh.mp3",
+    "v_hansip": "/assets/audio/voice/v_hansip.mp3",
+    "v_gacha": "/assets/audio/voice/v_gacha.mp3"
   },
-  "generatedAt": "2026-12-26T11:13:45.925Z"
+  "generatedAt": "2026-12-26T11:18:29.841Z"
 }

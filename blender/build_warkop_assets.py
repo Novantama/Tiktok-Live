@@ -302,8 +302,15 @@ def build_chars_glb():
     clear_scene()
     root = add_empty("WarkopChars")
 
-    # 1. Generic Customer Chibi
-    build_chibi_base("Char_Customer", root, (0.25, 0.55, 0.92), (0.95, 0.78, 0.62), (0.14, 0.10, 0.08), (0.22, 0.24, 0.30), x_offset=0.0)
+    # 1. Generic Customer Chibi + Kupon Pelanggan Tetap Accessories (hidden by default in Three.js)
+    cust, cust_head, _, _ = build_chibi_base("Char_Customer", root, (0.25, 0.55, 0.92), (0.95, 0.78, 0.62), (0.14, 0.10, 0.08), (0.22, 0.24, 0.30), x_offset=0.0)
+    m_peci = make_mat("AccPeci", (0.06, 0.06, 0.08), 0.9)
+    m_shades = make_mat("AccShades", (0.04, 0.04, 0.06), 0.15, 0.5)
+    m_guitar = make_mat("AccGuitar", (0.72, 0.42, 0.16), 0.55)
+    add_box("Acc_Peci", (0.36, 0.34, 0.16), loc=(0, 0.02, 0.28), mat=m_peci, parent=cust_head, bevel=0.02)
+    add_box("Acc_Kacamata", (0.32, 0.06, 0.10), loc=(0, -0.25, 0.02), mat=m_shades, parent=cust_head, bevel=0.01)
+    gitar = add_sphere("Acc_Gitar", 0.19, loc=(0.06, 0.22, 0.48), scale=(0.9, 0.3, 1.25), segs=10, rings=8, mat=m_guitar, parent=cust)
+    add_box("Acc_Gitar_Neck", (0.06, 0.04, 0.46), loc=(0.0, 0.0, 0.34), rot=(0, -0.35, 0), mat=make_mat("GitarNeck", (0.30, 0.16, 0.08)), parent=gitar)
 
     # 2. Mas Warkop (with apron, Sapu Lidi, Ember)
     mas, _, _, mas_arm_r = build_chibi_base("Char_MasWarkop", root, (0.15, 0.62, 0.38), (0.90, 0.72, 0.55), (0.10, 0.08, 0.06), (0.18, 0.20, 0.24), x_offset=2.0, apron=True)
@@ -328,7 +335,18 @@ def build_chars_glb():
     add_sphere("EyeGlow_L", 0.04, loc=(-0.075, -0.18, 0.03), segs=8, rings=6, mat=m_eye_glow, parent=cat_head)
     add_sphere("EyeGlow_R", 0.04, loc=(0.075, -0.18, 0.03), segs=8, rings=6, mat=m_eye_glow, parent=cat_head)
     add_box("Kacamata_Hitam", (0.28, 0.05, 0.09), loc=(0, -0.21, 0.03), mat=m_sunglass, parent=cat_head, bevel=0.01)
+    # Lv3 Sultan Gold Chain collar around Kucing Oren neck
+    m_chain = make_mat("CatGoldChainMat", (1.0, 0.80, 0.14), 0.18, 0.95)
+    add_cyl("Cat_GoldChain", 0.19, 0.055, loc=(0, -0.14, 0.26), rot=(0.45, 0, 0), verts=14, mat=m_chain, parent=cat)
     add_cyl("Cat_Tail", 0.04, 0.38, loc=(0, 0.36, 0.34), rot=(-0.65, 0, 0), verts=8, mat=m_oren, parent=cat)
+
+    # 3b. Baby Kitten (Geng Kucing Oren)
+    kit = add_empty("Char_Kitten", (4.8, 0, 0), parent=root)
+    add_sphere("Kit_Body", 0.15, loc=(0, 0.03, 0.14), scale=(0.95, 1.2, 0.85), segs=10, rings=8, mat=m_oren, parent=kit)
+    kit_head = add_sphere("Kit_Head", 0.12, loc=(0, -0.15, 0.22), segs=10, rings=8, mat=m_oren, parent=kit)
+    add_cone("Kit_EarL", 0.045, 0.01, 0.08, loc=(-0.07, -0.01, 0.10), verts=6, mat=m_oren, parent=kit_head)
+    add_cone("Kit_EarR", 0.045, 0.01, 0.08, loc=(0.07, -0.01, 0.10), verts=6, mat=m_oren, parent=kit_head)
+    add_cyl("Kit_Tail", 0.025, 0.22, loc=(0, 0.22, 0.20), rot=(-0.65, 0, 0), verts=6, mat=m_oren, parent=kit)
 
     # 4. Tukang Parkir (orange vest + cap)
     parkir, p_head, _, _ = build_chibi_base("Char_TukangParkir", root, (0.98, 0.42, 0.05), (0.86, 0.66, 0.50), (0.12, 0.10, 0.08), (0.18, 0.22, 0.30), x_offset=6.0)
@@ -345,6 +363,35 @@ def build_chars_glb():
     emak, _, _, emak_arm_r = build_chibi_base("Char_EmakRazia", root, (0.94, 0.34, 0.58), (0.92, 0.74, 0.58), (0.10, 0.08, 0.08), (0.94, 0.34, 0.58), x_offset=10.0, daster=True)
     m_sandal = make_mat("SandalJepit", (0.10, 0.78, 0.88), 0.5)
     add_box("Sandal_Jepit", (0.14, 0.05, 0.32), loc=(0.0, -0.20, -0.10), mat=m_sandal, parent=emak_arm_r, bevel=0.01)
+
+    # 7. Mas Pocong (cute bundled shroud + tied top knot)
+    poc = add_empty("Char_Pocong", (12.0, 0, 0), parent=root)
+    m_shroud = make_mat("PocongWhite", (0.95, 0.96, 0.98), 0.85)
+    m_poc_eye = make_mat("PocongEye", (0.08, 0.08, 0.12), 0.2)
+    add_cyl("Poc_Body", 0.24, 1.05, loc=(0, 0, 0.55), verts=14, mat=m_shroud, parent=poc)
+    add_sphere("Poc_Head", 0.26, loc=(0, 0, 1.15), segs=12, rings=10, mat=m_shroud, parent=poc)
+    add_cone("Poc_Knot", 0.14, 0.04, 0.30, loc=(0, 0, 1.48), verts=10, mat=m_shroud, parent=poc)
+    add_sphere("Poc_EyeL", 0.04, loc=(-0.09, -0.23, 1.18), segs=8, rings=6, mat=m_poc_eye, parent=poc)
+    add_sphere("Poc_EyeR", 0.04, loc=(0.09, -0.23, 1.18), segs=8, rings=6, mat=m_poc_eye, parent=poc)
+
+    # 8. Mbak Kunti (floating white dress + long dark hair)
+    kun = add_empty("Char_Kunti", (13.8, 0, 0), parent=root)
+    m_kunti_hair = make_mat("KuntiHair", (0.05, 0.05, 0.07), 0.8)
+    add_cone("Kun_Dress", 0.38, 0.18, 1.15, loc=(0, 0, 0.68), verts=14, mat=m_shroud, parent=kun)
+    kun_head = add_sphere("Kun_Head", 0.25, loc=(0, 0, 1.38), segs=12, rings=10, mat=make_mat("KuntiSkin", (0.90, 0.92, 0.94)), parent=kun)
+    add_sphere("Kun_HairBack", 0.28, loc=(0, 0.08, -0.05), scale=(1.05, 0.9, 1.45), segs=12, rings=8, mat=m_kunti_hair, parent=kun_head)
+    add_sphere("Kun_EyeL", 0.036, loc=(-0.09, -0.22, 0.02), segs=8, rings=6, mat=m_poc_eye, parent=kun_head)
+    add_sphere("Kun_EyeR", 0.036, loc=(0.09, -0.22, 0.02), segs=8, rings=6, mat=m_poc_eye, parent=kun_head)
+
+    # 9. Abang Ojol (bright green jacket + helmet)
+    ojol, o_head, _, _ = build_chibi_base("Char_Ojol", root, (0.06, 0.68, 0.30), (0.88, 0.70, 0.54), (0.10, 0.08, 0.06), (0.16, 0.20, 0.28), x_offset=15.6)
+    add_sphere("Ojol_Helmet", 0.31, loc=(0, 0.0, 0.07), segs=12, rings=10, mat=make_mat("OjolHelmet", (0.05, 0.74, 0.34)), parent=o_head)
+
+    # 10. Hansip Ronda (olive uniform + helmet + flashlight + kentongan)
+    han, h_head, h_arm_l, h_arm_r = build_chibi_base("Char_Hansip", root, (0.28, 0.42, 0.24), (0.86, 0.68, 0.52), (0.12, 0.10, 0.08), (0.22, 0.30, 0.20), x_offset=17.4)
+    add_sphere("Hansip_Helmet", 0.30, loc=(0, 0.0, 0.10), scale=(1.05, 1.05, 0.78), segs=12, rings=8, mat=make_mat("HansipHelm", (0.18, 0.32, 0.16)), parent=h_head)
+    add_cyl("Hansip_Kentongan", 0.07, 0.44, loc=(0.0, -0.22, -0.05), verts=10, mat=make_mat("Kentongan", (0.66, 0.48, 0.22)), parent=h_arm_r)
+    add_cyl("Hansip_Senter", 0.05, 0.26, loc=(0.0, -0.20, 0.0), rot=(math.pi / 2, 0, 0), verts=8, mat=make_mat("SenterGlow", (1.0, 0.96, 0.70), 0.2, 0.0, (1.0, 0.94, 0.60), 4.0), parent=h_arm_l)
 
     export_glb("warkop_chars.glb")
 
@@ -430,6 +477,56 @@ def build_props_glb():
     for wy in (-0.68, 0.68):
         for wx in (-0.85, 0.88):
             add_cyl(f"Truck_Wheel_{wx}_{wy}", 0.30, 0.22, loc=(wx, wy, 0.30), rot=(math.pi / 2, 0, 0), verts=14, mat=m_tire, parent=truck)
+
+    # Prop_StandingFan (Lv2 Warkop Ramai)
+    fan = add_empty("Prop_StandingFan", (13.0, 0, 0), parent=root)
+    m_fan = make_mat("FanBlue", (0.18, 0.62, 0.90), 0.35)
+    m_fan_cage = make_mat("FanCage", (0.82, 0.86, 0.92), 0.35, 0.6)
+    add_cyl("Fan_Base", 0.28, 0.08, loc=(0, 0, 0.04), verts=14, mat=m_fan, parent=fan)
+    add_cyl("Fan_Pole", 0.045, 1.05, loc=(0, 0, 0.56), verts=10, mat=m_fan_cage, parent=fan)
+    fan_head = add_empty("Fan_Head", (0, 0, 1.15), parent=fan)
+    add_cyl("Fan_Cage", 0.30, 0.14, loc=(0, -0.06, 0), rot=(math.pi / 2, 0, 0), verts=14, mat=m_fan_cage, parent=fan_head)
+    add_sphere("Fan_Motor", 0.12, loc=(0, 0.08, 0), segs=10, rings=8, mat=m_fan, parent=fan_head)
+
+    # Prop_RetroTV (Lv2 Warkop Ramai)
+    tv = add_empty("Prop_RetroTV", (14.4, 0, 0), parent=root)
+    m_tv_body = make_mat("TvBody", (0.28, 0.24, 0.22), 0.55)
+    m_tv_scr = make_mat("TvScreen", (0.22, 0.88, 0.42), 0.12, 0.0, (0.26, 0.95, 0.46), 2.4)
+    add_box("TV_Cabinet", (0.78, 0.54, 0.62), loc=(0, 0, 0.31), mat=m_tv_body, parent=tv, bevel=0.04)
+    add_box("TV_Screen", (0.62, 0.04, 0.46), loc=(0, -0.27, 0.33), mat=m_tv_scr, parent=tv)
+    add_cyl("TV_Ant1", 0.015, 0.44, loc=(-0.14, 0, 0.78), rot=(0, -0.4, 0), verts=6, mat=m_fan_cage, parent=tv)
+    add_cyl("TV_Ant2", 0.015, 0.44, loc=(0.14, 0, 0.78), rot=(0, 0.4, 0), verts=6, mat=m_fan_cage, parent=tv)
+
+    # Prop_DiscoBall (Lv3 Warkop Sultan)
+    disco = add_empty("Prop_DiscoBall", (15.8, 0, 0), parent=root)
+    m_disco = make_mat("DiscoChrome", (0.94, 0.96, 1.0), 0.08, 0.98, (0.85, 0.72, 1.0), 1.6)
+    add_cyl("Disco_Stem", 0.02, 0.45, loc=(0, 0, 0.35), verts=8, mat=m_fan_cage, parent=disco)
+    add_sphere("Disco_Sphere", 0.26, loc=(0, 0, 0.0), segs=12, rings=10, mat=m_disco, parent=disco)
+
+    # Prop_TahuEmas (Rebutan Gorengan Terakhir)
+    tahu = add_empty("Prop_TahuEmas", (17.0, 0, 0), parent=root)
+    add_cyl("Tahu_Plate", 0.24, 0.04, loc=(0, 0, 0.02), verts=14, mat=m_white, parent=tahu)
+    m_tahu_gold = make_mat("TahuGold", (1.0, 0.84, 0.16), 0.15, 0.88, (1.0, 0.76, 0.12), 2.5)
+    add_box("Tahu_Cube", (0.28, 0.28, 0.22), loc=(0, 0, 0.16), mat=m_tahu_gold, parent=tahu, bevel=0.05)
+
+    # Prop_CandleDinner (Biro Jodoh Warkop)
+    candle = add_empty("Prop_CandleDinner", (18.2, 0, 0), parent=root)
+    add_cyl("Candle_Plate", 0.18, 0.03, loc=(0, 0, 0.015), verts=12, mat=m_white, parent=candle)
+    add_cyl("Candle_Stick", 0.045, 0.24, loc=(0, 0, 0.14), verts=10, mat=make_mat("CandleRed", (0.94, 0.24, 0.34)), parent=candle)
+    add_sphere("Candle_Flame", 0.045, loc=(0, 0, 0.30), scale=(0.75, 0.75, 1.35), segs=8, rings=6, mat=make_mat("CandleFlame", (1.0, 0.78, 0.22), 0.1, 0.0, (1.0, 0.72, 0.15), 5.0), parent=candle)
+
+    # Prop_MotorMatic (Abang Ojol Scooter)
+    motor = add_empty("Prop_MotorMatic", (19.8, 0, 0), parent=root)
+    m_ojol_g = make_mat("MotorGreen", (0.06, 0.68, 0.30), 0.35, 0.2)
+    add_box("Motor_Body", (1.15, 0.42, 0.34), loc=(0, 0, 0.42), mat=m_ojol_g, parent=motor, bevel=0.05)
+    add_box("Motor_Front", (0.28, 0.38, 0.62), loc=(0.48, 0, 0.68), rot=(0, -0.22, 0), mat=m_ojol_g, parent=motor, bevel=0.03)
+    add_box("Motor_Seat", (0.62, 0.36, 0.12), loc=(-0.18, 0, 0.64), mat=m_speaker, parent=motor, bevel=0.02)
+    add_cyl("Motor_WheelF", 0.22, 0.14, loc=(0.48, 0, 0.22), rot=(math.pi / 2, 0, 0), verts=12, mat=m_tire, parent=motor)
+    add_cyl("Motor_WheelB", 0.22, 0.14, loc=(-0.48, 0, 0.22), rot=(math.pi / 2, 0, 0), verts=12, mat=m_tire, parent=motor)
+
+    # Prop_Cushion (Lv3 Warkop Sultan plush stool cushions)
+    cush = add_empty("Prop_Cushion", (21.6, 0, 0), parent=root)
+    add_cyl("Cushion_Pad", 0.25, 0.09, loc=(0, 0, 0.045), verts=14, mat=make_mat("CushionCrimson", (0.78, 0.12, 0.26), 0.72), parent=cush)
 
     export_glb("warkop_props.glb")
 

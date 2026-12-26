@@ -144,12 +144,76 @@ test('HTTP server serves state, static HTML, and simulation endpoints', async ()
     const commentData = await commentRes.json();
     assert.equal(commentData.command, 'indomie');
 
+    const lvRes = await fetch(`${base}/api/sim/level`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ level: 3 }),
+    });
+    assert.equal(lvRes.status, 200);
+    const lvData = await lvRes.json();
+    assert.equal(lvData.level, 3);
+
     const stateRes = await fetch(`${base}/api/state`);
     const state = await stateRes.json();
     assert.ok(state.stats.omzet >= 12000);
+    assert.equal(state.stats.warkopLevel, 3);
     assert.equal(state.customers.length, 1);
   } finally {
     await app.close();
     fs.rmSync(recPath, { force: true });
   }
+});
+
+test('v2 engine handles levels, shifts, mini-games, biro jodoh, cameos, and loyalty streaks', () => {
+  const recPath = tempRecordsPath('v2');
+  const engine = createWarkopEngine({ recordsPath: recPath, timersEnabled: false, rng: () => 0.2 });
+
+  // 1. Level progression
+  assert.equal(engine.getSnapshot().stats.warkopLevel, 1);
+  engine.setLevel(2);
+  assert.equal(engine.getSnapshot().stats.warkopLevel, 2);
+  engine.setLevel(3);
+  assert.equal(engine.getSnapshot().stats.warkopLevel, 3);
+
+  // 2. Shifts
+  engine.setShift('keramat');
+  assert.equal(engine.getSnapshot().stats.shift, 'keramat');
+  engine.triggerCameo('pocong');
+  assert.equal(engine.getSnapshot().activeCameo.type, 'pocong');
+
+  // 3. Mini-games: Tahu Isi Emas & Masak Rombongan
+  engine.startMiniGame('tahu_emas');
+  engine.handleComment({ userId: 'u1', nickname: 'U1', comment: 'ambil tahu!' });
+  const tahuRes = engine.resolveMiniGame();
+  assert.equal(tahuRes.winner.userId, 'u1');
+
+  engine.startMiniGame('masak_rombongan');
+  for (let i = 0; i < 10; i += 1) {
+    engine.handleComment({ userId: 'u1', nickname: 'U1', comment: 'aduk' });
+  }
+  assert.equal(engine.getSnapshot().activeMiniGame, null);
+
+  // 4. Menu Gacha Racik
+  const racik = engine.handleComment({ userId: 'u2', nickname: 'U2', comment: 'racik' });
+  assert.equal(racik.command, 'racik');
+  assert.ok(racik.menu?.name);
+
+  // 5. Biro Jodoh Warkop
+  engine.handleComment({ userId: 'dina', nickname: 'Dina', comment: 'jodoh' });
+  engine.handleComment({ userId: 'rizky', nickname: 'Rizky', comment: 'cari jodoh' });
+  assert.ok(engine.getSnapshot().jodohMatch);
+
+  // 6. Hansip hides buronan & Chaos Meter unlocks Geng Kucing Oren
+  engine.handleComment({ userId: 'maling', nickname: 'Maling', comment: 'utang' });
+  engine.triggerCameo('hansip');
+  assert.equal(engine.getSnapshot().customers.find((c) => c.userId === 'maling').state, 'hiding');
+  engine.triggerCameo('geng_kucing');
+  assert.equal(engine.getSnapshot().stats.kittensActive, true);
+
+  // 7. Kupon Pelanggan Tetap loyalty streak
+  assert.equal(engine.boostLoyalty({ userId: 'u2', nickname: 'U2' }, 2).accessory, 'peci');
+  assert.equal(engine.boostLoyalty({ userId: 'u2', nickname: 'U2' }, 3).accessory, 'kacamata');
+  assert.equal(engine.boostLoyalty({ userId: 'u2', nickname: 'U2' }, 4).accessory, 'gitar');
+
+  fs.rmSync(recPath, { force: true });
 });

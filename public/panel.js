@@ -9,6 +9,8 @@ const CMD_PRESETS = [
   ['es teh', '🧋 Es Teh'],
   ['gorengan', '🥟 Gorengan'],
   ['nambah', '➕ Nambah'],
+  ['racik', '🎲 Gacha Racik'],
+  ['jodoh', '💘 Biro Jodoh'],
   ['utang', '🏃 Utang/Kabur'],
   ['ngaku', '🤞 Ngaku (Bakwan)'],
   ['wifi', '📶 WiFi Lemot'],
@@ -20,6 +22,8 @@ const CMD_PRESETS = [
   ['nyanyi', '🕺 Joget'],
   ['bayar', '🦺 Bayar Parkir'],
   ['maaf', '🎸 Maaf Mas'],
+  ['ambil', '🥟 Ambil Tahu'],
+  ['aduk', '🥄 Aduk Mie'],
 ];
 
 const GIFT_PRESETS = [
@@ -137,6 +141,28 @@ $('sim-comment').addEventListener('keydown', (e) => {
 
 $('sim-like-btn').addEventListener('click', () => postJson('/api/sim/like', { likeCount: 100 }));
 $('sim-follow-btn').addEventListener('click', () => postJson('/api/sim/follow', getSimUser()));
+
+// v2 Progression, Shift, Mini-Game, Cameo & Streak controls
+document.querySelectorAll('[data-level]').forEach((btn) => {
+  btn.addEventListener('click', () => postJson('/api/sim/level', { level: Number(btn.dataset.level) }));
+});
+document.querySelectorAll('[data-shift]').forEach((btn) => {
+  btn.addEventListener('click', () => postJson('/api/sim/shift', { shift: btn.dataset.shift }));
+});
+document.querySelectorAll('[data-mg]').forEach((btn) => {
+  btn.addEventListener('click', () => postJson('/api/sim/minigame', { type: btn.dataset.mg }));
+});
+document.querySelectorAll('[data-cameo]').forEach((btn) => {
+  btn.addEventListener('click', () => postJson('/api/sim/cameo', { type: btn.dataset.cameo }));
+});
+document.querySelectorAll('[data-streak]').forEach((btn) => {
+  btn.addEventListener('click', () => postJson('/api/sim/streak', { ...getSimUser(), sessions: Number(btn.dataset.streak) }));
+});
+$('sim-racik-btn')?.addEventListener('click', () => postJson('/api/sim/comment', { ...getSimUser(), comment: 'racik' }));
+$('sim-jodoh-btn')?.addEventListener('click', async () => {
+  await postJson('/api/sim/comment', { userId: 'dina', nickname: 'Dina', comment: 'jodoh' });
+  await postJson('/api/sim/comment', { userId: 'rizky', nickname: 'Rizky', comment: 'jodoh' });
+});
 
 $('tt-connect').addEventListener('click', async () => {
   const s = await postJson('/api/tiktok/connect', { uniqueId: $('tt-username').value });

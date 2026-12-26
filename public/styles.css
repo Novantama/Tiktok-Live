@@ -326,6 +326,21 @@ html, body {
 
 .hidden { display: none !important; }
 
+.heart-float {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: clamp(11px, 3cqw, 15px);
+  pointer-events: none;
+  z-index: 25;
+  animation: heartRise 1.6s ease-out infinite;
+}
+
+@keyframes heartRise {
+  0% { opacity: 0; transform: translate(-50%, -80%) scale(0.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -220%) scale(1.2); }
+}
+
 /* ============================================================
    Host Control Panel (/panel)
    ============================================================ */

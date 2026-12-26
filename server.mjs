@@ -295,6 +295,31 @@ export function createAppServer({
         engine.resetRound();
         return sendJson(res, 200, { ok: true });
       }
+      if (method === 'POST' && pathname === '/api/sim/shift') {
+        const body = await readJsonBody(req);
+        const shift = engine.setShift(String(body.shift || 'sore'));
+        return sendJson(res, 200, { ok: Boolean(shift), shift });
+      }
+      if (method === 'POST' && pathname === '/api/sim/level') {
+        const body = await readJsonBody(req);
+        const lv = engine.setLevel(Number(body.level) || 1);
+        return sendJson(res, 200, { ok: true, ...lv });
+      }
+      if (method === 'POST' && pathname === '/api/sim/minigame') {
+        const body = await readJsonBody(req);
+        const mg = engine.startMiniGame(String(body.type || ''));
+        return sendJson(res, 200, { ok: Boolean(mg), miniGame: mg });
+      }
+      if (method === 'POST' && pathname === '/api/sim/cameo') {
+        const body = await readJsonBody(req);
+        const cameo = engine.triggerCameo(String(body.type || ''));
+        return sendJson(res, 200, { ok: Boolean(cameo), cameo });
+      }
+      if (method === 'POST' && pathname === '/api/sim/streak') {
+        const body = await readJsonBody(req);
+        const loyalty = engine.boostLoyalty(body, Number(body.sessions) || 3);
+        return sendJson(res, 200, { ok: true, loyalty });
+      }
 
       // Direct TikTok LIVE endpoints
       if (method === 'GET' && pathname === '/api/tiktok/status') {
