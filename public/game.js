@@ -470,6 +470,43 @@ async function initAssets() {
   buronanMesh.position.set(3.55, 1.85, 2.86);
   scene.add(buronanMesh);
 
+  // 5. Authentic Warmindo props merged from warkop-chaos-3d-github.zip
+  // Rak Rentengan Kopi Sachet (back-left wall beside gerobak)
+  const rakSachetMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.32, 1.25),
+    new THREE.MeshBasicMaterial({ color: '#fff' }),
+  );
+  rakSachetMesh.position.set(-2.35, 2.38, -3.44);
+  texLoader.load('/assets/textures/rak_sachet.png', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    rakSachetMesh.material = new THREE.MeshBasicMaterial({ map: tex });
+  });
+  scene.add(rakSachetMesh);
+
+  // Papan Menu Warmindo (back-right wall beside calendar)
+  const menuPapanMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.22, 0.96),
+    new THREE.MeshBasicMaterial({ color: '#14532d' }),
+  );
+  menuPapanMesh.position.set(3.45, 2.38, -3.44);
+  texLoader.load('/assets/textures/menu_papan.png', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    menuPapanMesh.material = new THREE.MeshBasicMaterial({ map: tex });
+  });
+  scene.add(menuPapanMesh);
+
+  // Spanduk Samping Warmindo Chaos (front edge skirt of gerobak facing camera)
+  const spandukSampingMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 0.68),
+    new THREE.MeshBasicMaterial({ color: '#1c1917' }),
+  );
+  spandukSampingMesh.position.set(-0.2, 0.62, -1.92);
+  texLoader.load('/assets/textures/spanduk_samping.png', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    spandukSampingMesh.material = new THREE.MeshBasicMaterial({ map: tex });
+  });
+  scene.add(spandukSampingMesh);
+
   updateSpanduk();
   updatePosterBuronan(null);
   updateSultanFrame(null);
@@ -991,7 +1028,10 @@ function connectSSE() {
       if (a.type === 'order') {
         playSfx(a.menu === 'indomie' ? 'sfx_wajan_sreng' : 'sfx_gelas_aduk', 0.5);
       } else if (a.type === 'utang_chase' || a.type === 'ngaku_caught') {
+        playSfx('lari_kartun', 0.55);
         playSfx('sfx_sapu_plak', 0.65);
+      } else if (a.type === 'follow') {
+        playSfx('lonceng_follow', 0.55);
       } else if (a.type === 'kucing_pus' || a.type === 'kucing_hus' || a.type === 'kucing_oren_attack') {
         playSfx('sfx_meong_oren', 0.6);
       } else if (a.type === 'catur_flip') {
@@ -1012,6 +1052,7 @@ function connectSSE() {
         tumpengUntil = now + (a.durationMs || 9000);
       } else if (a.type === 'borong_sultan') {
         shakeIntensity = Math.max(shakeIntensity, 0.18);
+        playSfx('kembang_api', 0.7);
       } else if (a.type === 'tahu_emas_win') {
         tahuWinUntil = now + (a.durationMs || 3200);
         tahuWinnerId = a.userId;
@@ -1021,6 +1062,7 @@ function connectSSE() {
         playSfx('sfx_ojol_ting', 0.55);
       } else if (a.type === 'level_up') {
         shakeIntensity = Math.max(shakeIntensity, 0.16);
+        playSfx('kembang_api', 0.65);
       }
     } catch { /* ignore */ }
   });
@@ -1029,6 +1071,7 @@ function connectSSE() {
       const ev = JSON.parse(e.data);
       if (ev.type === 'tukang_parkir') playSfx('sfx_peluit_parkir', 0.65);
       if (ev.type === 'pengamen') playSfx('sfx_ukulele_fals', 0.55);
+      if (ev.type === 'byarpet') playSfx('byarpet_off', 0.7);
     } catch { /* ignore */ }
   });
   es.addEventListener('reset', () => {

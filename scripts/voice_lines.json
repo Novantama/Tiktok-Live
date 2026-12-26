@@ -1,0 +1,202 @@
+[
+  {
+    "file": "vo_kopi_01.mp3",
+    "trigger": "kopi",
+    "text": "Siap bos! Kopi hitam panas ngebul, meluncur ke meja!",
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.35
+  },
+  {
+    "file": "vo_kopi_02.mp3",
+    "trigger": "kopi_alt",
+    "text": "Oke mas, kopinya pas nih... biar melek sampai pagi!",
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.35
+  },
+  {
+    "file": "vo_indomie_01.mp3",
+    "trigger": "indomie",
+    "text": "Siap bos! Indomie telor setengah matang, langsung meluncur!",
+    "stability": 0.42,
+    "similarity_boost": 0.75,
+    "style": 0.4
+  },
+  {
+    "file": "vo_indomie_02.mp3",
+    "trigger": "indomie_alt",
+    "text": "Waduh, bau Indomie malam-malam emang paling menggoda... bentar ya, lagi dimasak nih!",
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.38
+  },
+  {
+    "file": "vo_minum_01.mp3",
+    "trigger": "es_teh",
+    "text": "Es teh jumbo manis meluncur! Awas keselek ya!",
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.35
+  },
+  {
+    "file": "vo_gorengan_01.mp3",
+    "trigger": "gorengan",
+    "text": "Nih, bakwan sama tahu isi masih anget! Ambil aja, tapi ngaku yang jujur ya!",
+    "stability": 0.42,
+    "similarity_boost": 0.75,
+    "style": 0.4
+  },
+  {
+    "file": "vo_kasbon_kejar_01.mp3",
+    "trigger": "utang",
+    "text": "Woi! Jangan kabur woi! Bayar dulu kopinya, sini kamu tak kejar pakai sapu!",
+    "stability": 0.28,
+    "similarity_boost": 0.75,
+    "style": 0.62
+  },
+  {
+    "file": "vo_kasbon_kejar_02.mp3",
+    "trigger": "utang_alt",
+    "text": "Heh! Makan Indomie dobel malah ngibrit! Berhenti nggak kamu!",
+    "stability": 0.28,
+    "similarity_boost": 0.75,
+    "style": 0.62
+  },
+  {
+    "file": "vo_kasbon_kena_01.mp3",
+    "trigger": "kasbon_kena",
+    "text": "Nah kena kan! Gara-gara kasbon, sana cuci piring di pojok dulu!",
+    "stability": 0.35,
+    "similarity_boost": 0.75,
+    "style": 0.5
+  },
+  {
+    "file": "vo_ngaku_ketahuan.mp3",
+    "trigger": "ngaku_ketahuan",
+    "text": "Heh! Aku lihat ya, tadi makan bakwan tiga kok jarinya cuma satu? Sini kamu!",
+    "stability": 0.3,
+    "similarity_boost": 0.75,
+    "style": 0.58
+  },
+  {
+    "file": "vo_curhat_01.mp3",
+    "trigger": "curhat",
+    "text": "Sabar ya bro... nih ambil tisu dulu. Yang penting perut kenyang, soal jodoh urusan belakangan.",
+    "stability": 0.52,
+    "similarity_boost": 0.75,
+    "style": 0.28
+  },
+  {
+    "file": "vo_wifi_01.mp3",
+    "trigger": "wifi",
+    "text": "Nanya Wi-Fi mulu... nih password-nya: beli dulu bos! Huruf kecil semua!",
+    "stability": 0.42,
+    "similarity_boost": 0.75,
+    "style": 0.45
+  },
+  {
+    "file": "vo_racik_01.mp3",
+    "trigger": "racik",
+    "text": "Wah, minta menu rahasia nih? Siap, racikan spesial chef warmindo... jangan kaget sama rasanya ya!",
+    "stability": 0.4,
+    "similarity_boost": 0.75,
+    "style": 0.45
+  },
+  {
+    "file": "vo_jodoh_01.mp3",
+    "trigger": "jodoh",
+    "text": "Cieeee... ada yang ketemu jodoh di warmindo nih! Aku pasangin lilin biar romantis ya!",
+    "stability": 0.34,
+    "similarity_boost": 0.75,
+    "style": 0.55
+  },
+  {
+    "file": "vo_tap_boost.mp3",
+    "trigger": "tap_boost",
+    "text": "Mantap! Semangat membara! Mode masak ngebut dua kali lipat aktif!",
+    "stability": 0.3,
+    "similarity_boost": 0.75,
+    "style": 0.6
+  },
+  {
+    "file": "vo_follow_01.mp3",
+    "trigger": "follow",
+    "text": "Makasih udah follow! Selamat datang, sekarang resmi jadi pelanggan tetap warmindo!",
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.38
+  },
+  {
+    "file": "vo_kucing_nyolong.mp3",
+    "trigger": "gift_tier3_cat",
+    "text": "Aduh! Kucing oren, turun nggak kamu! Jangan nyolong bakwan pelanggan woi!",
+    "stability": 0.28,
+    "similarity_boost": 0.75,
+    "style": 0.62
+  },
+  {
+    "file": "vo_kucing_marah.mp3",
+    "trigger": "hus",
+    "text": "Waduh, dibilangin jangan galak sama kucing oren... tuh kan dikejar balik!",
+    "stability": 0.32,
+    "similarity_boost": 0.75,
+    "style": 0.55
+  },
+  {
+    "file": "vo_traktir_meja.mp3",
+    "trigger": "gift_tier2_treat",
+    "text": "Asyik! Ada orang baik traktir satu meja! Ayo semuanya, makan gratis!",
+    "stability": 0.34,
+    "similarity_boost": 0.75,
+    "style": 0.55
+  },
+  {
+    "file": "vo_cabai_rawit.mp3",
+    "trigger": "gift_tier2_chili",
+    "text": "Hehehe... pesanan rahasia nih, cabai rawit sepuluh biji. Siap-siap nyembur api ya!",
+    "stability": 0.35,
+    "similarity_boost": 0.75,
+    "style": 0.52
+  },
+  {
+    "file": "vo_kompor_meledak.mp3",
+    "trigger": "gift_tier4_boom",
+    "text": "Waduh! Kebanyakan gas nih... awas meledak! Astaga, rambutnya pada kribo semua!",
+    "stability": 0.26,
+    "similarity_boost": 0.75,
+    "style": 0.65
+  },
+  {
+    "file": "vo_emak_razia.mp3",
+    "trigger": "gift_tier3_emak",
+    "text": "Gawat! Ada emak-emak bawa sandal jepit! Bubar, bubar, sembunyi di kolong meja!",
+    "stability": 0.26,
+    "similarity_boost": 0.75,
+    "style": 0.65
+  },
+  {
+    "file": "vo_borong_warkop.mp3",
+    "trigger": "gift_tier5_boss",
+    "text": "Alhamdulillah! Warmindo diborong Bos Besar! Gelar karpet merah, semua utang kasbon hari ini resmi lunas!",
+    "stability": 0.35,
+    "similarity_boost": 0.75,
+    "style": 0.58
+  },
+  {
+    "file": "vo_event_byarpet.mp3",
+    "trigger": "event_byarpet",
+    "text": "Lho, kok mati lampu? Aduh byarpet lagi... pegangin gorengannya masing-masing ya!",
+    "stability": 0.36,
+    "similarity_boost": 0.75,
+    "style": 0.48
+  },
+  {
+    "file": "vo_upgrade_level.mp3",
+    "trigger": "upgrade_level",
+    "text": "Alhamdulillah, omzet tembus target! Warmindo kita resmi naik kelas bos!",
+    "stability": 0.34,
+    "similarity_boost": 0.75,
+    "style": 0.55
+  }
+]

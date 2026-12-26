@@ -12,7 +12,19 @@
     "sfx_kompor_duar": "/assets/audio/sfx/sfx_kompor_duar.mp3",
     "sfx_sound_horeg": "/assets/audio/sfx/sfx_sound_horeg.mp3",
     "sfx_kentongan": "/assets/audio/sfx/sfx_kentongan.mp3",
-    "sfx_ojol_ting": "/assets/audio/sfx/sfx_ojol_ting.mp3"
+    "sfx_ojol_ting": "/assets/audio/sfx/sfx_ojol_ting.mp3",
+    "byarpet_off": "/assets/audio/sfx/byarpet_off.wav",
+    "gelas_ting": "/assets/audio/sfx/gelas_ting.wav",
+    "kembang_api": "/assets/audio/sfx/kembang_api.wav",
+    "kentongan_hansip": "/assets/audio/sfx/kentongan_hansip.wav",
+    "kompor_meledak": "/assets/audio/sfx/kompor_meledak.wav",
+    "lari_kartun": "/assets/audio/sfx/lari_kartun.wav",
+    "lonceng_follow": "/assets/audio/sfx/lonceng_follow.wav",
+    "meong_kucing": "/assets/audio/sfx/meong_kucing.wav",
+    "peluit_parkir": "/assets/audio/sfx/peluit_parkir.wav",
+    "sapu_plak": "/assets/audio/sfx/sapu_plak.wav",
+    "ting_ojol": "/assets/audio/sfx/ting_ojol.wav",
+    "wajan_sreng": "/assets/audio/sfx/wajan_sreng.wav"
   },
   "voice": {
     "v_kopi": "/assets/audio/voice/v_kopi.mp3",
@@ -42,5 +54,19 @@
     "v_hansip": "/assets/audio/voice/v_hansip.mp3",
     "v_gacha": "/assets/audio/voice/v_gacha.mp3"
   },
-  "generatedAt": "2026-12-26T11:18:29.841Z"
+  "generatedAt": "2026-12-26T11:18:29.841Z",
+  "sfx_wav": {
+    "byarpet_off": "/assets/audio/sfx/byarpet_off.wav",
+    "gelas_ting": "/assets/audio/sfx/gelas_ting.wav",
+    "kembang_api": "/assets/audio/sfx/kembang_api.wav",
+    "kentongan_hansip": "/assets/audio/sfx/kentongan_hansip.wav",
+    "kompor_meledak": "/assets/audio/sfx/kompor_meledak.wav",
+    "lari_kartun": "/assets/audio/sfx/lari_kartun.wav",
+    "lonceng_follow": "/assets/audio/sfx/lonceng_follow.wav",
+    "meong_kucing": "/assets/audio/sfx/meong_kucing.wav",
+    "peluit_parkir": "/assets/audio/sfx/peluit_parkir.wav",
+    "sapu_plak": "/assets/audio/sfx/sapu_plak.wav",
+    "ting_ojol": "/assets/audio/sfx/ting_ojol.wav",
+    "wajan_sreng": "/assets/audio/sfx/wajan_sreng.wav"
+  }
 }
