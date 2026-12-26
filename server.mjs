@@ -2,15 +2,17 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeIncomingEvent } from './lib/gift-rules.mjs';
+import { normalizeIncomingEvent, sanitizeSpeechText } from './lib/gift-rules.mjs';
 import { createTtsService } from './lib/tts-service.mjs';
 import { createTikTokLiveClient } from './lib/tiktok-live-client.mjs';
+import { createEgoEngine, PROVOCATION_LINES } from './lib/ego-engine.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DEFAULT_CONFIG_PATH = path.join(__dirname, '.tts-config.json');
 const DEFAULT_TIKTOK_CONFIG_PATH = path.join(__dirname, '.tiktok-config.json');
+const DEFAULT_HOF_PATH = path.join(__dirname, '.hall-of-fame.json');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -97,11 +99,14 @@ export function createAppServer({
   autoConnectTikTok = true,
   configPath = DEFAULT_CONFIG_PATH,
   tiktokConfigPath = DEFAULT_TIKTOK_CONFIG_PATH,
+  hallOfFamePath = DEFAULT_HOF_PATH,
   TikTokConnectionClass,
   fetchImpl = globalThis.fetch,
 } = {}) {
   const ttsService = createTtsService({ configPath, fetchImpl });
+  const egoEngine = createEgoEngine({ storagePath: hallOfFamePath });
   const sseClients = new Set();
+  const demoTimers = new Set();
   const recentStats = {
     totalEvents: 0,
     chats: 0,
@@ -131,6 +136,7 @@ export function createAppServer({
       port: boundPort,
       tiktok: tiktokClient.getStatus(),
       tts: ttsService.getPublicConfig(),
+      ego: egoEngine.getPublicState(),
       stats: { ...recentStats },
       clients: sseClients.size,
       links: {
@@ -176,6 +182,8 @@ export function createAppServer({
     if (event.type === 'gift') {
       recentStats.gifts += 1;
       recentStats.totalCoins += event.gift.totalCoins;
+      const egoState = egoEngine.recordGift(event.user, event.gift.totalCoins);
+      broadcast('ego_state', egoState);
     }
 
     if (event.type === 'reset_round') {
@@ -189,6 +197,32 @@ export function createAppServer({
     }
 
     return { ok: true, ignored: false, event };
+  }
+
+  function clearDemoTimers() {
+    for (const t of demoTimers) clearTimeout(t);
+    demoTimers.clear();
+  }
+
+  function runDemoSultanWar() {
+    clearDemoTimers();
+    const script = [
+      { delay: 0, packet: { event: 'chat', data: { uniqueId: 'raden_bima', nickname: 'Raden Bima', comment: 'Singgasana Nusantara milikku!' } } },
+      { delay: 900, packet: { event: 'gift', data: { uniqueId: 'raden_bima', nickname: 'Raden Bima', giftName: 'Jari Hati', diamondCount: 5, repeatCount: 1, giftType: 1, repeatEnd: true } } },
+      { delay: 2500, packet: { event: 'chat', data: { uniqueId: 'ratu_kencana', nickname: 'Ratu Kencana', comment: 'Minggir! Aku ambil alih tahta!' } } },
+      { delay: 3400, packet: { event: 'gift', data: { uniqueId: 'ratu_kencana', nickname: 'Ratu Kencana', giftName: 'Donat', diamondCount: 30, repeatCount: 1, giftType: 1, repeatEnd: true } } },
+      { delay: 5600, packet: { event: 'gift', data: { uniqueId: 'raden_bima', nickname: 'Raden Bima', giftName: 'Donat', diamondCount: 30, repeatCount: 2, giftType: 1, repeatEnd: true } } },
+      { delay: 8000, packet: { event: 'chat', data: { uniqueId: 'prabu_sultan99', nickname: 'Prabu Sultan', comment: 'Tunduk semua di hadapan Maharaja!' } } },
+      { delay: 9200, packet: { event: 'gift', data: { uniqueId: 'prabu_sultan99', nickname: 'Prabu Sultan', giftName: 'Singa', diamondCount: 29999, repeatCount: 1, giftType: 0, repeatEnd: true } } },
+    ];
+    for (const step of script) {
+      const timer = setTimeout(() => {
+        demoTimers.delete(timer);
+        processIncomingPacket(step.packet);
+      }, step.delay);
+      timer.unref?.();
+      demoTimers.add(timer);
+    }
   }
 
   const tiktokClient = createTikTokLiveClient({
@@ -217,6 +251,7 @@ export function createAppServer({
           'X-Accel-Buffering': 'no',
         });
         res.write(`event: status\ndata: ${JSON.stringify(getStatusPayload())}\n\n`);
+        res.write(`event: ego_state\ndata: ${JSON.stringify(egoEngine.getPublicState())}\n\n`);
         sseClients.add(res);
 
         req.on('close', () => {
@@ -227,6 +262,98 @@ export function createAppServer({
 
       if (method === 'GET' && pathname === '/api/status') {
         sendJson(res, 200, getStatusPayload());
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/hall-of-fame') {
+        sendJson(res, 200, { ok: true, ego: egoEngine.getPublicState() });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/ego/control') {
+        const body = await readJsonBody(req);
+        const action = String(body.action || '').trim().toLowerCase();
+
+        if (action === 'sudden_death') {
+          const egoState = egoEngine.setSuddenDeath(Boolean(body.enabled));
+          broadcast('ego_state', egoState);
+          broadcast('control', { action: 'sudden_death', enabled: egoState.suddenDeath, timestamp: Date.now() });
+          broadcast('status', getStatusPayload());
+          if (egoState.suddenDeath) {
+            void triggerTtsAsync({
+              text: 'Mode Perang Cepat aktif! Ketahanan tahta turun dua kali lipat! Serbu Singgasana sekarang!',
+              priority: 'high',
+              bypassCooldown: true,
+            });
+          }
+          sendJson(res, 200, { ok: true, ego: egoState });
+          return;
+        }
+
+        if (action === 'bounty_rush') {
+          const durationSec = Number(body.durationSec || 30);
+          const egoState = egoEngine.triggerBountyRush(durationSec);
+          broadcast('ego_state', egoState);
+          broadcast('control', {
+            action: 'bounty_rush',
+            durationSec: egoState.bountyRushRemainingSec,
+            timestamp: Date.now(),
+          });
+          broadcast('status', getStatusPayload());
+          void triggerTtsAsync({
+            text: PROVOCATION_LINES.taunt_bounty,
+            priority: 'high',
+            bypassCooldown: true,
+          });
+          sendJson(res, 200, { ok: true, ego: egoState });
+          return;
+        }
+
+        if (action === 'provoke_tts') {
+          const presetKey = String(body.preset || '').trim();
+          const rawText = body.text || PROVOCATION_LINES[presetKey] || PROVOCATION_LINES.taunt_challengers;
+          const text = sanitizeSpeechText(rawText, 140);
+          if (!text) {
+            sendJson(res, 400, { ok: false, error: 'Teks provokasi kosong.' });
+            return;
+          }
+          const clip = await triggerTtsAsync({ text, priority: 'high', bypassCooldown: true });
+          broadcast('control', { action: 'provoke_banner', text, timestamp: Date.now() });
+          sendJson(res, 200, { ok: true, text, clip });
+          return;
+        }
+
+        if (action === 'record_coup') {
+          const egoState = egoEngine.recordCoup(body.user || {});
+          broadcast('ego_state', egoState);
+          broadcast('status', getStatusPayload());
+          sendJson(res, 200, { ok: true, ego: egoState });
+          return;
+        }
+
+        if (action === 'record_reign') {
+          const egoState = egoEngine.recordReign(body.user || {}, body.reignSeconds || 0);
+          broadcast('ego_state', egoState);
+          broadcast('status', getStatusPayload());
+          sendJson(res, 200, { ok: true, ego: egoState });
+          return;
+        }
+
+        if (action === 'reset_hof') {
+          const egoState = egoEngine.resetHallOfFame();
+          broadcast('ego_state', egoState);
+          broadcast('status', getStatusPayload());
+          sendJson(res, 200, { ok: true, ego: egoState });
+          return;
+        }
+
+        if (action === 'demo_war') {
+          runDemoSultanWar();
+          sendJson(res, 200, { ok: true, message: 'Demo Perang Sultan dimulai!' });
+          return;
+        }
+
+        sendJson(res, 400, { ok: false, error: 'Aksi ego tidak dikenali.' });
         return;
       }
 
@@ -349,7 +476,6 @@ export function createAppServer({
   async function start() {
     await new Promise((resolve, reject) => {
       server.once('error', reject);
-      // Dual-stack binding (no host arg) so localtest.me works via both ::1 and 127.0.0.1
       server.listen(port, () => {
         server.off('error', reject);
         const addr = server.address();
@@ -368,6 +494,7 @@ export function createAppServer({
 
   async function stop() {
     clearInterval(heartbeat);
+    clearDemoTimers();
     await tiktokClient.disconnect();
     for (const clientRes of sseClients) {
       try {
@@ -386,6 +513,7 @@ export function createAppServer({
     stop,
     getStatusPayload,
     ttsService,
+    egoEngine,
   };
 }
 
@@ -401,7 +529,7 @@ if (isDirectRun) {
     .then((status) => {
       console.log('');
       console.log('====================================================');
-      console.log('  SINGGASANA NUSANTARA 3D - Server LIVE Menyala!    ');
+      console.log('  SINGGASANA NUSANTARA 3D v2 — Perang Sultan LIVE! ');
       console.log('====================================================');
       console.log(`  Link LIVE Studio (bersih) : ${status.links.liveGame}`);
       console.log(`  Link Tes + Kontrol Host   : ${status.links.testGame}`);

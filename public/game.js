@@ -12,9 +12,18 @@ if (isLiveMode) {
 const MAX_PLAYERS = 28;
 const HILL_SUMMIT_Y = 4.25;
 const HILL_BASE_RADIUS = 5.65;
-const PARTICLE_POOL_SIZE = 96;
-const METEOR_POOL_SIZE = 32;
-const PROVOCATION_MILESTONES = [30, 60, 120];
+const PARTICLE_POOL_SIZE = 112;
+const METEOR_POOL_SIZE = 36;
+const PROVOCATION_MILESTONES = [30, 60, 120, 180];
+const PRESTIGE_TIERS = [
+  { id: 'senopati', minSeconds: 0, minCoins: 0, title: '🗡️ SENOPATI MUDA', color: 0xffd24d, mythic: false },
+  { id: 'tumenggung', minSeconds: 20, minCoins: 5, title: '🛡️ TUMENGGUNG SAKTI', color: 0x38bdf8, mythic: false },
+  { id: 'adipati', minSeconds: 45, minCoins: 30, title: '👑 ADIPATI PENGUASA', color: 0xf59e0b, mythic: false },
+  { id: 'maharaja', minSeconds: 75, minCoins: 100, title: '🔥 SRI MAHARAJA', color: 0xfb7185, mythic: false },
+  { id: 'naga_surya', minSeconds: 120, minCoins: 250, title: '🐉 PRABU NAGA SURYA', color: 0xc084fc, mythic: false },
+  { id: 'cakrawartin', minSeconds: 180, minCoins: 500, title: '⚡ PRABU CAKRAWARTIN', color: 0x34d399, mythic: true },
+  { id: 'dewa_abadi', minSeconds: 240, minCoins: 1000, title: '🌟 DEWA MAHARAJA ABADI', color: 0xfff3b0, mythic: true },
+];
 const RANDOM_NAMES = [
   'sari.manis', 'budi_77', 'rina22', 'eko_boss', 'dewi.vip',
   'joko_king', 'lala_99', 'agus.pro', 'bimo_sultan', 'putri_zz',
@@ -27,12 +36,34 @@ const AVATAR_PALETTE = [
 
 // DOM refs
 const throneHeaderEl = document.getElementById('throne-header');
+const rulerPortraitWrapEl = document.getElementById('ruler-portrait-wrap');
+const rulerAvatarImgEl = document.getElementById('ruler-avatar-img');
+const rulerAvatarInitialEl = document.getElementById('ruler-avatar-initial');
+const rulerFrameImgEl = document.getElementById('ruler-frame-img');
 const royalTitlePillEl = document.getElementById('royal-title-pill');
 const rulerNameEl = document.getElementById('ruler-name');
+const bountyPillEl = document.getElementById('bounty-pill');
+const nextTierPillEl = document.getElementById('next-tier-pill');
 const reignTimerEl = document.getElementById('reign-timer');
 const shieldPillEl = document.getElementById('shield-pill');
 const staminaFillEl = document.getElementById('stamina-fill');
+const sabdaBadgeEl = document.getElementById('sabda-badge');
+const sabdaTextEl = document.getElementById('sabda-text');
 const leaderboardEl = document.getElementById('leaderboard-strip');
+const hofSpenderEl = document.getElementById('hof-spender');
+const hofReignEl = document.getElementById('hof-reign');
+const hofSlayerEl = document.getElementById('hof-slayer');
+const duelBannerEl = document.getElementById('duel-war-banner');
+const duelTimerEl = document.getElementById('duel-timer');
+const duelLeftNameEl = document.getElementById('duel-left-name');
+const duelRightNameEl = document.getElementById('duel-right-name');
+const duelBarLeftEl = document.getElementById('duel-bar-left');
+const duelBarRightEl = document.getElementById('duel-bar-right');
+const duelLeftScoreEl = document.getElementById('duel-left-score');
+const duelRightScoreEl = document.getElementById('duel-right-score');
+const badgeSuddenDeathEl = document.getElementById('badge-sudden-death');
+const badgeBountyRushEl = document.getElementById('badge-bounty-rush');
+const comboPillEl = document.getElementById('combo-pill');
 const challengerCountEl = document.getElementById('challenger-count');
 const feedToastStackEl = document.getElementById('feed-toast-stack');
 const alertBannerEl = document.getElementById('alert-banner');
@@ -49,21 +80,43 @@ let ttsVolume = 1.0;
 let sfxVolume = 0.65;
 let audioCtx = null;
 
-// Game state
+// Game & Ego state
 const players = new Map();
 let kingId = null;
 let kingStamina = 100;
 let kingShields = 0;
 let kingInvulnTimer = 0;
 let kingReignSeconds = 0;
+let kingCoupStreak = 0;
+let kingMythicActive = false;
+let currentDecree = '';
+let lastDethronedId = null;
+let lastDethronedAt = 0;
+let lastDethronedBy = null;
 let hitMilestones = new Set();
 let alertTimeout = null;
+let comboHideTimeout = null;
 let skyFlashTimer = 0;
+let skyFlashColor = 0x3a1c14;
 let shakeIntensity = 0;
 let cinemaTimer = 0;
 let auraMoteAccum = 0;
+let lastRenderedAvatarUrl = '';
 
-// Three.js engine & Blender GLB assets
+// Server-synced Ego Modes & Hall of Fame
+let egoState = {
+  suddenDeath: false,
+  bountyRushActive: false,
+  bountyRushRemainingSec: 0,
+  topSpender: null,
+  longestReign: null,
+  topSlayer: null,
+};
+
+// Active Perang Sultan (Duel Takhta)
+let activeDuel = null; // { leftId, rightId, leftPower, rightPower, timer }
+
+// Three.js engine & assets
 let THREE = null;
 let usingFallback2D = false;
 let scene, camera, renderer, skyMat, spotConeMat;
@@ -78,15 +131,18 @@ let contactShadowMat = null;
 let sharedParticleGeo = null;
 let throneCrownMesh = null;
 let throneAuraMesh = null;
+let mandalaMesh = null;
+let wahyuFlareTex = null;
 const projectiles = [];
 const particlePool = [];
 const meteorPool = [];
 const lightningBolts = [];
+const shockwaves = [];
 const fallbackCanvas = document.getElementById('fallback-canvas');
 const fallbackCtx = fallbackCanvas.getContext('2d');
 
 // ---------------------------------------------------------------------------
-// Procedural Web Audio SFX
+// Procedural Web Audio SFX (Gamelan Pelog, Gong Agung & Kendang Perang)
 // ---------------------------------------------------------------------------
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -119,14 +175,10 @@ function playTone(freqStart, freqEnd, duration, type = 'triangle', gainPeak = 0.
   osc.stop(now + duration + 0.03);
 }
 
-// ---------------------------------------------------------------------------
-// Procedural Gamelan Pelog & Gong Agung Audio (Zero External Files)
-// ---------------------------------------------------------------------------
 function playGamelanNote(freq, duration = 0.45, gainPeak = 0.14, delay = 0) {
   const ctx = ensureAudioContext();
   if (!ctx || sfxVolume <= 0.01) return;
   const now = ctx.currentTime + delay;
-  // Fundamental + slightly detuned bronze overtone (ombak)
   [
     { f: freq, g: gainPeak, type: 'triangle' },
     { f: freq * 2.012, g: gainPeak * 0.28, type: 'sine' },
@@ -149,7 +201,6 @@ function playGongAgung(gainPeak = 0.26, delay = 0) {
   const ctx = ensureAudioContext();
   if (!ctx || sfxVolume <= 0.01) return;
   const now = ctx.currentTime + delay;
-  // Deep beating Indonesian gong fundamental (65.4 Hz & 68.9 Hz ombak shimmer + octave)
   [
     { f0: 65.4, f1: 58.0, g: gainPeak, dur: 1.55, type: 'sine' },
     { f0: 68.9, f1: 61.5, g: gainPeak * 0.72, dur: 1.45, type: 'sine' },
@@ -170,14 +221,21 @@ function playGongAgung(gainPeak = 0.26, delay = 0) {
   });
 }
 
+function playKendangPerang(delay = 0) {
+  // Punchy traditional war drum cadence (dhung - tak - dhung - dhung)
+  playTone(135, 52, 0.16, 'triangle', 0.22, delay);
+  playTone(320, 180, 0.09, 'square', 0.09, delay + 0.14);
+  playTone(145, 56, 0.16, 'triangle', 0.22, delay + 0.26);
+  playTone(155, 58, 0.22, 'triangle', 0.26, delay + 0.4);
+}
+
 function playSfx(kind) {
-  // Pentatonik Pelog notes: 293.66, 311.13, 392.00, 440.00, 466.16, 587.33, 783.99 Hz
   switch (kind) {
     case 'spawn':
-      playGamelanNote(392.0, 0.32, 0.11, 0); // Kenong
+      playGamelanNote(392.0, 0.32, 0.11, 0);
       break;
     case 'like':
-      playGamelanNote(587.33, 0.22, 0.08, 0); // Bonang
+      playGamelanNote(587.33, 0.22, 0.08, 0);
       break;
     case 'follow':
       playGamelanNote(293.66, 0.32, 0.12, 0);
@@ -190,6 +248,18 @@ function playSfx(kind) {
       playGamelanNote(392.0, 0.36, 0.14, 0.18);
       playGamelanNote(440.0, 0.42, 0.15, 0.31);
       playGamelanNote(587.33, 0.85, 0.16, 0.44);
+      break;
+    case 'revenge':
+      playKendangPerang(0);
+      playGongAgung(0.32, 0.18);
+      playGamelanNote(466.16, 0.36, 0.16, 0.1);
+      playGamelanNote(587.33, 0.46, 0.16, 0.24);
+      playGamelanNote(783.99, 0.9, 0.18, 0.38);
+      break;
+    case 'duel':
+      playKendangPerang(0);
+      playGamelanNote(311.13, 0.28, 0.14, 0.06);
+      playGamelanNote(440.0, 0.35, 0.14, 0.22);
       break;
     case 'bomb':
       playTone(460, 140, 0.22, 'sine', 0.13, 0);
@@ -215,6 +285,17 @@ function playSfx(kind) {
       playGamelanNote(587.33, 0.45, 0.16, 0.46);
       playGamelanNote(783.99, 0.9, 0.17, 0.58);
       playGongAgung(0.3, 0.62);
+      break;
+    case 'mythic':
+      playKendangPerang(0);
+      playGongAgung(0.38, 0.05);
+      playTone(190, 48, 0.85, 'sawtooth', 0.22, 0.08);
+      playGamelanNote(293.66, 0.4, 0.16, 0.15);
+      playGamelanNote(392.0, 0.4, 0.16, 0.28);
+      playGamelanNote(466.16, 0.45, 0.17, 0.41);
+      playGamelanNote(587.33, 0.55, 0.18, 0.54);
+      playGamelanNote(783.99, 1.1, 0.2, 0.67);
+      playGongAgung(0.36, 0.72);
       break;
     default:
       break;
@@ -328,7 +409,7 @@ async function drainTtsQueue() {
 }
 
 // ---------------------------------------------------------------------------
-// HUD Helpers & Prestige Titles
+// HUD Helpers, Prestige 7-Tier, Bounty & Duel System
 // ---------------------------------------------------------------------------
 function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -337,24 +418,52 @@ function formatTimer(sec) {
   return `${mm}:${ss}`;
 }
 
-function getRoyalTitle(seconds, hasKing) {
-  if (!hasKing) return 'TAHTA LOWONG';
-  if (seconds >= 120) return '⚡ PRABU CAKRAWARTIN';
-  if (seconds >= 60) return '🔥 SRI MAHARAJA';
-  if (seconds >= 25) return '👑 ADIPATI PENGUASA';
-  return '🗡️ SENOPATI MUDA';
+function getPrestigeInfo(seconds, coinsSpent, hasKing) {
+  if (!hasKing) {
+    return { current: { title: 'TAHTA LOWONG', color: 0xffd24d, mythic: false }, next: null, secToNext: 0 };
+  }
+  let idx = 0;
+  for (let i = 0; i < PRESTIGE_TIERS.length; i += 1) {
+    if (seconds >= PRESTIGE_TIERS[i].minSeconds || coinsSpent >= PRESTIGE_TIERS[i].minCoins) {
+      idx = i;
+    }
+  }
+  const current = PRESTIGE_TIERS[idx];
+  const next = PRESTIGE_TIERS[idx + 1] || null;
+  const secToNext = next ? Math.max(0, Math.ceil(next.minSeconds - seconds)) : 0;
+  return { current, next, secToNext };
 }
 
-function showAlert(kicker, title, sub, tier = 2, duration = 2900) {
+function getCurrentBounty() {
+  const base = 150;
+  const timeBonus = Math.floor(Math.max(0, kingReignSeconds) * 3.5);
+  const shieldBonus = Math.max(0, kingShields) * 45;
+  const streakBonus = Math.max(0, kingCoupStreak) * 60;
+  const raw = Math.min(2500, base + timeBonus + shieldBonus + streakBonus);
+  return egoState.bountyRushActive ? raw * 2 : raw;
+}
+
+function showAlert(kicker, title, sub, tier = 2, duration = 2900, { isRevenge = false } = {}) {
   alertKickerEl.textContent = kicker;
   alertTitleEl.textContent = title;
   alertSubEl.textContent = sub;
   alertBannerEl.classList.toggle('tier-4', tier >= 4);
+  alertBannerEl.classList.toggle('revenge', isRevenge);
   alertBannerEl.classList.add('visible');
   clearTimeout(alertTimeout);
   alertTimeout = setTimeout(() => {
     alertBannerEl.classList.remove('visible');
   }, duration);
+}
+
+function showComboPill(uniqueId, streak) {
+  if (streak < 2) return;
+  comboPillEl.textContent = streak >= 5 ? `🔥 AMUK SULTAN x${streak} • @${uniqueId}` : `🔥 COMBO x${streak} • @${uniqueId}`;
+  comboPillEl.classList.remove('hidden');
+  clearTimeout(comboHideTimeout);
+  comboHideTimeout = setTimeout(() => {
+    comboPillEl.classList.add('hidden');
+  }, 5000);
 }
 
 function addFeedToast(text, kind = 'chat') {
@@ -370,19 +479,129 @@ function addFeedToast(text, kind = 'chat') {
   }, 6500);
 }
 
+function reportServerEgo(action, payload = {}) {
+  fetch('/api/ego/control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
+  }).catch(() => {});
+}
+
+function updateRulerPortrait(king, isMythic) {
+  rulerPortraitWrapEl.classList.toggle('mythic', Boolean(king && isMythic));
+  const targetFrame = king && isMythic
+    ? './assets/ui/frame_mythic_cakrawartin.png'
+    : './assets/ui/frame_maharaja_gold.png';
+  if (!rulerFrameImgEl.src.endsWith(targetFrame.slice(1))) {
+    rulerFrameImgEl.src = targetFrame;
+  }
+
+  if (!king) {
+    rulerAvatarImgEl.classList.add('hidden');
+    rulerAvatarInitialEl.classList.remove('hidden');
+    rulerAvatarInitialEl.textContent = '👑';
+    lastRenderedAvatarUrl = '';
+    return;
+  }
+
+  const initial = (king.uniqueId || 'S').slice(0, 2).toUpperCase();
+  rulerAvatarInitialEl.textContent = initial;
+
+  if (king.avatarUrl && king.avatarUrl !== lastRenderedAvatarUrl) {
+    lastRenderedAvatarUrl = king.avatarUrl;
+    rulerAvatarImgEl.onload = () => {
+      rulerAvatarImgEl.classList.remove('hidden');
+      rulerAvatarInitialEl.classList.add('hidden');
+    };
+    rulerAvatarImgEl.onerror = () => {
+      rulerAvatarImgEl.classList.add('hidden');
+      rulerAvatarInitialEl.classList.remove('hidden');
+    };
+    rulerAvatarImgEl.src = king.avatarUrl;
+  } else if (!king.avatarUrl) {
+    rulerAvatarImgEl.classList.add('hidden');
+    rulerAvatarInitialEl.classList.remove('hidden');
+  }
+}
+
+function renderDuelBanner() {
+  if (!activeDuel || activeDuel.timer <= 0) {
+    duelBannerEl.classList.remove('active');
+    return;
+  }
+  duelBannerEl.classList.add('active');
+  duelTimerEl.textContent = `${Math.ceil(activeDuel.timer)}s`;
+  duelLeftNameEl.textContent = `@${activeDuel.leftId}`;
+  duelRightNameEl.textContent = `@${activeDuel.rightId}`;
+  const total = Math.max(1, activeDuel.leftPower + activeDuel.rightPower);
+  const leftPct = Math.max(12, Math.min(88, Math.round((activeDuel.leftPower / total) * 100)));
+  duelBarLeftEl.style.width = `${leftPct}%`;
+  duelBarRightEl.style.width = `${100 - leftPct}%`;
+  duelLeftScoreEl.textContent = `${Math.floor(activeDuel.leftPower)}⚡`;
+  duelRightScoreEl.textContent = `${Math.floor(activeDuel.rightPower)}⚡`;
+}
+
+function renderHofStrip() {
+  hofSpenderEl.textContent = egoState.topSpender
+    ? `@${egoState.topSpender.uniqueId} (${egoState.topSpender.totalCoins})`
+    : '—';
+  hofReignEl.textContent = egoState.longestReign
+    ? `@${egoState.longestReign.uniqueId} (${formatTimer(egoState.longestReign.bestReign)})`
+    : '—';
+  hofSlayerEl.textContent = egoState.topSlayer
+    ? `@${egoState.topSlayer.uniqueId} (${egoState.topSlayer.coups}x)`
+    : '—';
+
+  badgeSuddenDeathEl.classList.toggle('hidden', !egoState.suddenDeath);
+  badgeBountyRushEl.classList.toggle('hidden', !egoState.bountyRushActive);
+  if (egoState.bountyRushActive) {
+    badgeBountyRushEl.textContent = `💀 SAYEMBARA 2X (${egoState.bountyRushRemainingSec}s)`;
+  }
+
+  const sdBtn = document.getElementById('btn-sudden-death');
+  if (sdBtn) {
+    sdBtn.textContent = egoState.suddenDeath ? '⚡ Perang Cepat: ON' : '⚡ Perang Cepat: OFF';
+  }
+}
+
 function updateHud() {
   const king = kingId ? players.get(kingId) : null;
+  const prestige = getPrestigeInfo(kingReignSeconds, king?.totalCoins || 0, Boolean(king));
+  const isMythic = Boolean(king && (kingMythicActive || prestige.current.mythic));
+
   if (king) {
     rulerNameEl.textContent = `@${king.uniqueId}`;
     rulerNameEl.classList.remove('empty');
     throneHeaderEl.classList.add('crowned');
+    throneHeaderEl.classList.toggle('mythic', isMythic);
+    const bounty = getCurrentBounty();
+    bountyPillEl.textContent = `💀 SAYEMBARA: +${bounty} POIN`;
+    bountyPillEl.classList.toggle('rush', egoState.bountyRushActive);
+    if (prestige.next && prestige.secToNext > 0) {
+      nextTierPillEl.textContent = `⏳ ${prestige.secToNext}s → ${prestige.next.title.replace(/^[^\s]+\s/, '')}`;
+    } else {
+      nextTierPillEl.textContent = '🌟 PUNCAK KEABADIAN!';
+    }
+    if (currentDecree) {
+      sabdaBadgeEl.textContent = `📜 SABDA @${king.uniqueId.slice(0, 10)}`;
+      sabdaTextEl.textContent = `"${currentDecree}"`;
+    } else {
+      sabdaBadgeEl.textContent = '📜 SABDA';
+      sabdaTextEl.textContent = `@${king.uniqueId}, ketik komentar untuk menyiarkan Sabda Maharaja!`;
+    }
   } else {
     rulerNameEl.textContent = 'TAHTA LOWONG — KOMEN REBUT WAHYU!';
     rulerNameEl.classList.add('empty');
-    throneHeaderEl.classList.remove('crowned');
+    throneHeaderEl.classList.remove('crowned', 'mythic');
+    bountyPillEl.textContent = '👑 REBUT TAHTA PERTAMA!';
+    bountyPillEl.classList.remove('rush');
+    nextTierPillEl.textContent = '💬 KOMEN = SERBU';
+    sabdaBadgeEl.textContent = '📜 SABDA';
+    sabdaTextEl.textContent = 'Komentar saat bertahta akan tampil sebagai Sabda Maharaja!';
   }
 
-  royalTitlePillEl.textContent = getRoyalTitle(kingReignSeconds, Boolean(king));
+  updateRulerPortrait(king, isMythic);
+  royalTitlePillEl.textContent = prestige.current.title;
   reignTimerEl.textContent = `⏱️ ${formatTimer(kingReignSeconds)}`;
   shieldPillEl.textContent = kingInvulnTimer > 0
     ? `✨ ${Math.ceil(kingInvulnTimer)}s`
@@ -400,39 +619,48 @@ function updateHud() {
     chip.querySelector('.lb-name').textContent = p ? `@${p.uniqueId}` : '—';
     chip.querySelector('.lb-score').textContent = p ? Math.floor(p.score) : '0';
   });
+
+  renderDuelBanner();
+  renderHofStrip();
 }
 
 // ---------------------------------------------------------------------------
 // Sprite Label & Avatar Creation (Blender GLB + Fallback)
 // ---------------------------------------------------------------------------
-function makeNameSprite(label, isKing = false) {
+function makeNameSprite(label, isKing = false, isMythic = false) {
   const canvas = document.createElement('canvas');
-  canvas.width = 320;
-  canvas.height = 72;
+  canvas.width = 340;
+  canvas.height = 76;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = isKing ? 'rgba(130, 74, 0, 0.94)' : 'rgba(12, 8, 26, 0.84)';
-  ctx.strokeStyle = isKing ? '#ffe066' : 'rgba(255,255,255,0.45)';
+  ctx.fillStyle = isMythic
+    ? 'rgba(136, 19, 55, 0.96)'
+    : isKing
+      ? 'rgba(130, 74, 0, 0.94)'
+      : 'rgba(12, 8, 26, 0.84)';
+  ctx.strokeStyle = isMythic ? '#fff3b0' : isKing ? '#ffe066' : 'rgba(255,255,255,0.45)';
   ctx.lineWidth = isKing ? 6 : 3;
   ctx.beginPath();
-  ctx.roundRect(10, 10, 300, 52, 26);
+  ctx.roundRect(10, 10, 320, 56, 28);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = isKing ? '#fff5be' : '#ffffff';
-  ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
+  ctx.font = 'bold 27px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const display = label.length > 16 ? `${label.slice(0, 15)}…` : label;
-  ctx.fillText(display, 160, 37);
+  const prefix = isMythic ? '🌟 ' : isKing ? '👑 ' : '';
+  const text = `${prefix}${label}`;
+  const display = text.length > 18 ? `${text.slice(0, 17)}…` : text;
+  ctx.fillText(display, 170, 39);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.35, 0.53, 1);
-  sprite.position.set(0, 2.32, 0);
+  sprite.scale.set(2.45, 0.55, 1);
+  sprite.position.set(0, 2.38, 0);
   sprite.renderOrder = 10;
   return sprite;
 }
@@ -460,7 +688,7 @@ function makeChatSprite(comment) {
   const tex = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
   sprite.scale.set(2.6, 0.62, 1);
-  sprite.position.set(0, 2.95, 0);
+  sprite.position.set(0, 3.02, 0);
   sprite.renderOrder = 12;
   return sprite;
 }
@@ -496,7 +724,6 @@ function createPlayerMesh(player) {
 
   if (characterTemplate) {
     const model = characterTemplate.clone(true);
-    // Clone tunic material per player so each viewer gets their unique color
     model.traverse((obj) => {
       if (obj.isMesh && obj.material?.name === 'Mat_CharTunic') {
         const clonedMat = obj.material.clone();
@@ -536,7 +763,6 @@ function createPlayerMesh(player) {
   if (royalCape) royalCape.visible = false;
   if (royalScepter) royalScepter.visible = false;
 
-  // Lightweight fake contact shadow disc (zero GPU shadow-map cost)
   if (contactShadowGeo && contactShadowMat) {
     const shadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
     shadow.rotation.x = -Math.PI / 2;
@@ -564,7 +790,7 @@ function createPlayerMesh(player) {
   shieldSphere.visible = false;
   group.add(shieldSphere);
 
-  const nameSprite = makeNameSprite(`@${player.uniqueId}`, false);
+  const nameSprite = makeNameSprite(`@${player.uniqueId}`, false, false);
   group.add(nameSprite);
 
   group.userData = {
@@ -584,7 +810,7 @@ function createPlayerMesh(player) {
   return group;
 }
 
-function updatePlayerRegalia(player, isKing) {
+function updatePlayerRegalia(player, isKing, isMythic = false) {
   if (!player.mesh || usingFallback2D) return;
   const ud = player.mesh.userData;
   if (ud.nameSprite) {
@@ -592,7 +818,7 @@ function updatePlayerRegalia(player, isKing) {
     ud.nameSprite.material.dispose();
     player.mesh.remove(ud.nameSprite);
   }
-  const fresh = makeNameSprite(`@${player.uniqueId}`, isKing);
+  const fresh = makeNameSprite(`@${player.uniqueId}`, isKing, isMythic);
   player.mesh.add(fresh);
   ud.nameSprite = fresh;
   if (ud.kingCrown) ud.kingCrown.visible = isKing;
@@ -614,7 +840,7 @@ function showPlayerChatBubble(player, comment) {
 }
 
 // ---------------------------------------------------------------------------
-// Pre-Allocated Object Pools (Zero Runtime GC Spikes)
+// Pre-Allocated Object Pools & Wahyu Shockwave VFX
 // ---------------------------------------------------------------------------
 function initObjectPools() {
   if (!THREE || usingFallback2D) return;
@@ -650,6 +876,24 @@ function initObjectPools() {
     scene.add(mesh);
     meteorPool.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, isCoin, delay: 0 });
   }
+}
+
+function spawnWahyuShockwave(colorHex = 0xffd24d, maxScale = 7.5, duration = 0.95) {
+  if (!THREE || usingFallback2D) return;
+  const mat = new THREE.MeshBasicMaterial({
+    map: wahyuFlareTex || null,
+    color: colorHex,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, HILL_SUMMIT_Y + 0.14, 0);
+  scene.add(mesh);
+  shockwaves.push({ mesh, life: duration, maxLife: duration, maxScale });
 }
 
 function spawnBurst(x, y, z, color, count = 20, speed = 4.6) {
@@ -696,13 +940,15 @@ function spawnMeteorShower(count = 24) {
 }
 
 // ---------------------------------------------------------------------------
-// Player & King of the Hill Mechanics
+// Player, Duel War & King of the Hill Ego Mechanics
 // ---------------------------------------------------------------------------
 function ensurePlayer(user) {
   const uniqueId = String(user?.uniqueId || 'penonton').replace(/^@+/, '');
   let player = players.get(uniqueId);
   if (player) {
     player.lastActiveAt = Date.now();
+    if (user?.avatarUrl) player.avatarUrl = user.avatarUrl;
+    if (user?.nickname) player.nickname = user.nickname;
     return player;
   }
 
@@ -722,6 +968,7 @@ function ensurePlayer(user) {
   player = {
     uniqueId,
     nickname: user?.nickname || uniqueId,
+    avatarUrl: user?.avatarUrl || '',
     color: colorForUser(uniqueId),
     angle,
     radius: HILL_BASE_RADIUS + 0.6,
@@ -733,6 +980,9 @@ function ensurePlayer(user) {
     personalShields: 0,
     attackCooldown: 0,
     score: 0,
+    totalCoins: 0,
+    comboStreak: 0,
+    lastGiftAt: 0,
     chatTimer: 0,
     lastActiveAt: Date.now(),
     mesh: null,
@@ -743,34 +993,121 @@ function ensurePlayer(user) {
   return player;
 }
 
-function crownKing(player, { shields = 0, invuln = 0, bonusPoints = 100, label = 'WAHYU KERATON!' } = {}) {
+function registerDuelPower(player, powerValue) {
+  const king = kingId ? players.get(kingId) : null;
+  if (!king) return;
+
+  if (!activeDuel) {
+    if (player.uniqueId !== king.uniqueId) {
+      activeDuel = {
+        leftId: king.uniqueId,
+        rightId: player.uniqueId,
+        leftPower: Math.max(40, king.totalCoins * 5 + kingShields * 25),
+        rightPower: powerValue,
+        timer: 18,
+      };
+      playSfx('duel');
+      addFeedToast(`⚔️ PERANG SULTAN: @${king.uniqueId} VS @${player.uniqueId}!`, 'revenge');
+    }
+    return;
+  }
+
+  if (player.uniqueId === activeDuel.leftId) {
+    activeDuel.leftPower += powerValue;
+    activeDuel.timer = Math.min(22, activeDuel.timer + 4);
+  } else if (player.uniqueId === activeDuel.rightId) {
+    activeDuel.rightPower += powerValue;
+    activeDuel.timer = Math.min(22, activeDuel.timer + 4);
+  } else {
+    // New challenger overtakes the right slot if stronger
+    activeDuel.rightId = player.uniqueId;
+    activeDuel.rightPower = powerValue;
+    activeDuel.timer = 18;
+  }
+}
+
+function crownKing(player, {
+  shields = 0,
+  invuln = 0,
+  bonusPoints = 100,
+  label = 'WAHYU KERATON!',
+  isMythic = false,
+} = {}) {
   const prevKing = kingId ? players.get(kingId) : null;
   const isNewKing = !prevKing || prevKing.uniqueId !== player.uniqueId;
+  const now = Date.now();
+
+  let bountyAwarded = 0;
+  let isRevengeCoup = false;
 
   if (prevKing && isNewKing) {
-    prevKing.knockbackTimer = 1.25;
-    prevKing.radius = Math.max(prevKing.radius, 3.9);
-    prevKing.vy = 4.8;
-    updatePlayerRegalia(prevKing, false);
+    // Report previous king's reign to Hall of Fame
+    if (kingReignSeconds >= 5) {
+      reportServerEgo('record_reign', {
+        user: { uniqueId: prevKing.uniqueId, nickname: prevKing.nickname, avatarUrl: prevKing.avatarUrl },
+        reignSeconds: Math.floor(kingReignSeconds),
+      });
+    }
+
+    bountyAwarded = getCurrentBounty();
+    if (lastDethronedId === player.uniqueId && lastDethronedBy === prevKing.uniqueId && now - lastDethronedAt <= 25000) {
+      isRevengeCoup = true;
+    }
+
+    lastDethronedId = prevKing.uniqueId;
+    lastDethronedBy = player.uniqueId;
+    lastDethronedAt = now;
+
+    prevKing.knockbackTimer = 1.3;
+    prevKing.radius = Math.max(prevKing.radius, 4.1);
+    prevKing.vy = 5.0;
+    updatePlayerRegalia(prevKing, false, false);
+
+    reportServerEgo('record_coup', {
+      user: { uniqueId: player.uniqueId, nickname: player.nickname, avatarUrl: player.avatarUrl },
+    });
   }
 
   kingId = player.uniqueId;
   kingStamina = 100;
   kingShields = Math.max(isNewKing ? 0 : kingShields, shields);
   kingInvulnTimer = Math.max(invuln, isNewKing ? 0 : kingInvulnTimer);
+  if (isMythic) kingMythicActive = true;
+
   if (isNewKing) {
     kingReignSeconds = 0;
+    kingCoupStreak = 1;
+    kingMythicActive = Boolean(isMythic);
+    currentDecree = '';
     hitMilestones.clear();
-    cinemaTimer = 1.9;
-    spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, 0xffd24d, 28, 5.8);
+    cinemaTimer = isMythic ? 2.8 : 2.0;
+    spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, isRevengeCoup ? 0xff4d6d : 0xffd24d, 32, 6.2);
+    spawnWahyuShockwave(isRevengeCoup ? 0xff4d6d : isMythic ? 0xfff3b0 : 0xffd24d, isMythic ? 9.5 : 6.8, 1.0);
+  } else {
+    kingCoupStreak += 1;
   }
 
   player.radius = 0.05;
   player.y = HILL_SUMMIT_Y + 0.2;
-  player.score += bonusPoints;
-  updatePlayerRegalia(player, true);
-  playSfx('crown');
-  showAlert(label, `@${player.uniqueId}`, 'Menduduki Singgasana Garuda Kencana!', invuln > 0 ? 4 : 2);
+  const revengeBonus = isRevengeCoup ? 250 : 0;
+  player.score += bonusPoints + bountyAwarded + revengeBonus;
+  updatePlayerRegalia(player, true, kingMythicActive);
+
+  if (isMythic) {
+    playSfx('mythic');
+    showAlert('🌟 GERHANA CAKRAWARTIN!', `@${player.uniqueId}`, 'Dewa Maharaja menguasai Singgasana Mutlak!', 5, 4200);
+  } else if (isRevengeCoup) {
+    playSfx('revenge');
+    addFeedToast(`🔥 DENDAM TERBALAS! @${player.uniqueId} balas gulingkan @${prevKing.uniqueId} (+${bountyAwarded + revengeBonus})!`, 'revenge');
+    showAlert('🔥 DENDAM KESUMAT TERBALAS!', `@${player.uniqueId}`, `Kudeta balik +${bountyAwarded + revengeBonus} Poin Sayembara!`, 4, 3800, { isRevenge: true });
+  } else if (bountyAwarded > 0) {
+    playSfx('crown');
+    addFeedToast(`💀 SAYEMBARA TERKLAIM! @${player.uniqueId} +${bountyAwarded} Poin!`, 'gift');
+    showAlert(label, `@${player.uniqueId}`, `Tumbangkan Maharaja & klaim Sayembara +${bountyAwarded} Poin!`, invuln > 0 ? 4 : 2, 3300);
+  } else {
+    playSfx('crown');
+    showAlert(label, `@${player.uniqueId}`, 'Menduduki Singgasana Garuda Kencana!', invuln > 0 ? 4 : 2);
+  }
 }
 
 function knockbackRivals(excludeId, forceRadius = 4.8) {
@@ -818,8 +1155,26 @@ function spawnLightningVfx(x, z) {
 }
 
 function applyGiftAction(player, gift) {
-  const { actionId, giftDisplayName, totalCoins } = gift;
-  player.score += Math.max(15, totalCoins * 5);
+  const { actionId, giftDisplayName, totalCoins, isMythicSultan, powerValue } = gift;
+  const now = Date.now();
+  if (now - player.lastGiftAt <= 12000) {
+    player.comboStreak += 1;
+  } else {
+    player.comboStreak = 1;
+  }
+  player.lastGiftAt = now;
+  player.totalCoins += totalCoins;
+
+  const comboMult = 1 + Math.min(1.0, (player.comboStreak - 1) * 0.25);
+  const effectivePower = Math.round((powerValue || totalCoins * 8) * comboMult);
+  player.score += Math.round(Math.max(15, totalCoins * 5) * comboMult);
+
+  if (player.comboStreak >= 2) {
+    showComboPill(player.uniqueId, player.comboStreak);
+  }
+  registerDuelPower(player, effectivePower);
+
+  const damageMult = egoState.suddenDeath ? 1.5 : 1.0;
 
   if (actionId === 'bom_kudeta') {
     playSfx('bomb');
@@ -843,7 +1198,7 @@ function applyGiftAction(player, gift) {
         kingShields -= 1;
         showAlert('PERISAI RETAK!', `@${player.uniqueId}`, `Sisa Perisai Mandala: ${kingShields}`, 1, 2200);
       } else {
-        kingStamina -= 60;
+        kingStamina -= Math.round(60 * comboMult * damageMult);
         if (kingStamina <= 0) {
           crownKing(player, { shields: 0, bonusPoints: 120, label: 'KUDETA CETBANG!' });
         } else {
@@ -871,7 +1226,7 @@ function applyGiftAction(player, gift) {
     addFeedToast(`🛡️ @${player.uniqueId} Perisai Mandala Surya!`, 'gift');
 
     if (kingId === player.uniqueId) {
-      kingShields = Math.min(8, kingShields + 3);
+      kingShields = Math.min(10, kingShields + 3);
       kingStamina = 100;
       showAlert('PERISAI MANDALA +3!', `@${player.uniqueId}`, 'Benteng keraton makin sakti!', 2, 2400);
     } else if (!kingId) {
@@ -884,11 +1239,13 @@ function applyGiftAction(player, gift) {
 
   if (actionId === 'titan_petir') {
     playSfx('lightning');
-    shakeIntensity = Math.max(shakeIntensity, 0.55);
-    skyFlashTimer = 0.65;
+    shakeIntensity = Math.max(shakeIntensity, 0.58);
+    skyFlashColor = 0x3a2414;
+    skyFlashTimer = 0.7;
     player.titanTimer = 15;
     player.personalShields = Math.max(player.personalShields, 2);
     spawnLightningVfx(0, 0);
+    spawnWahyuShockwave(0xffe066, 6.2, 0.75);
     spawnBurst(0, HILL_SUMMIT_Y + 1.3, 0, 0xffe066, 32, 6.5);
     knockbackRivals(player.uniqueId, 4.9);
     addFeedToast(`⚡ @${player.uniqueId} Ajian Raksasa Gatotkaca!`, 'gift');
@@ -901,18 +1258,32 @@ function applyGiftAction(player, gift) {
     return;
   }
 
-  // meteor_sultan (Tier 4 Ultimate!)
-  playSfx('meteor');
-  shakeIntensity = Math.max(shakeIntensity, 0.85);
-  skyFlashTimer = 1.8;
-  player.titanTimer = 20;
-  spawnMeteorShower(28);
-  spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, 0xffd24d, 44, 8.2);
-  knockbackRivals(player.uniqueId, 5.6);
-  addFeedToast(`☄️ GUSTI PRABU @${player.uniqueId}: WAHYU METEOR!`, 'gift');
-  crownKing(player, { shields: 5, invuln: 20, bonusPoints: 500, label: '☄️ WAHYU METEOR & GOBOG EMAS!' });
-  kingShields = 5;
-  kingInvulnTimer = 20;
+  // Tier 4 Wahyu Meteor OR Tier 5 Mythic Cakrawartin Eclipse
+  const mythic = Boolean(isMythicSultan || totalCoins >= 500);
+  playSfx(mythic ? 'mythic' : 'meteor');
+  shakeIntensity = Math.max(shakeIntensity, mythic ? 1.1 : 0.85);
+  skyFlashColor = mythic ? 0x5c1428 : 0x3a1c14;
+  skyFlashTimer = mythic ? 2.6 : 1.8;
+  player.titanTimer = mythic ? 28 : 20;
+  spawnMeteorShower(mythic ? 36 : 28);
+  spawnBurst(0, HILL_SUMMIT_Y + 1.4, 0, 0xffd24d, mythic ? 54 : 44, 8.6);
+  spawnWahyuShockwave(mythic ? 0xfff3b0 : 0xff9d2e, mythic ? 10.2 : 7.5, 1.2);
+  knockbackRivals(player.uniqueId, 5.8);
+  addFeedToast(
+    mythic
+      ? `🌟 DEWA MAHARAJA @${player.uniqueId}: GERHANA CAKRAWARTIN!`
+      : `☄️ GUSTI PRABU @${player.uniqueId}: WAHYU METEOR!`,
+    'gift'
+  );
+  crownKing(player, {
+    shields: mythic ? 7 : 5,
+    invuln: mythic ? 30 : 20,
+    bonusPoints: mythic ? 900 : 500,
+    label: mythic ? '🌟 GERHANA CAKRAWARTIN!' : '☄️ WAHYU METEOR & GOBOG EMAS!',
+    isMythic: mythic,
+  });
+  kingShields = mythic ? 7 : 5;
+  kingInvulnTimer = mythic ? 30 : 20;
 }
 
 function handleGameEvent(evt) {
@@ -923,7 +1294,12 @@ function handleGameEvent(evt) {
     player.score += 5;
     player.boostTimer = Math.max(player.boostTimer, 2.2);
     showPlayerChatBubble(player, evt.comment);
-    addFeedToast(`@${player.uniqueId}: ${evt.comment || 'Ikut panjat!'}`, 'chat');
+    if (player.uniqueId === kingId && evt.comment) {
+      currentDecree = evt.comment.slice(0, 90);
+      addFeedToast(`📜 SABDA @${player.uniqueId}: "${currentDecree}"`, 'gift');
+    } else {
+      addFeedToast(`@${player.uniqueId}: ${evt.comment || 'Ikut panjat!'}`, 'chat');
+    }
   } else if (evt.type === 'like') {
     playSfx('like');
     player.boostTimer = Math.max(player.boostTimer, 3.0);
@@ -951,6 +1327,11 @@ function resetRound() {
   kingShields = 0;
   kingInvulnTimer = 0;
   kingReignSeconds = 0;
+  kingCoupStreak = 0;
+  kingMythicActive = false;
+  currentDecree = '';
+  activeDuel = null;
+  lastDethronedId = null;
   hitMilestones.clear();
   addFeedToast('🔄 Genderang perang ditabuh! Komen untuk serbu Candi!', 'follow');
   showAlert('RONDE BARU!', 'TAHTA LOWONG', 'Komen sekarang untuk merebut Wahyu Keraton!', 2, 2600);
@@ -958,7 +1339,7 @@ function resetRound() {
 }
 
 // ---------------------------------------------------------------------------
-// Three.js + Blender 5.3 GLB + Nano Banana Scene Initialization
+// Three.js + Blender 5.3 GLB + Custom Nusantara VFX Initialization
 // ---------------------------------------------------------------------------
 async function initThreeScene() {
   try {
@@ -985,26 +1366,23 @@ async function initThreeScene() {
     alpha: false,
     powerPreference: 'high-performance',
   });
-  // Cap DPR at 1.5 for silky-smooth frame rate during TikTok LIVE encoding
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.shadowMap.enabled = false; // Zero shadow-map GPU overhead (IBL + contact discs instead)
+  renderer.shadowMap.enabled = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.24;
 
   skyMat = new THREE.Color(0x120a26);
   scene.background = skyMat;
 
-  // One-time precomputed RoomEnvironment IBL so 24K gold gleams without runtime cost
   try {
     const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
   } catch {
-    // Graceful lighting continues if addon unavailable
+    // Graceful lighting continues
   }
 
-  // Balanced 3-point royal lighting
   const hemi = new THREE.HemisphereLight(0xffe6b3, 0x241247, 1.0);
   scene.add(hemi);
   const keyLight = new THREE.DirectionalLight(0xffdf99, 1.85);
@@ -1014,7 +1392,6 @@ async function initThreeScene() {
   rimLight.position.set(-7, 7, -6);
   scene.add(rimLight);
 
-  // Shared fake contact shadow geometry/material
   contactShadowGeo = new THREE.CircleGeometry(0.46, 16);
   contactShadowMat = new THREE.MeshBasicMaterial({
     color: 0x000000,
@@ -1023,7 +1400,6 @@ async function initThreeScene() {
     depthWrite: false,
   });
 
-  // Load Nano Banana textures (fail-safe)
   const texLoader = new THREE.TextureLoader();
   const loadTex = (url, repeat = 1) =>
     new Promise((resolve) => {
@@ -1043,11 +1419,14 @@ async function initThreeScene() {
       );
     });
 
-  const [skyTex, goldTex, marbleTex] = await Promise.all([
+  const [skyTex, goldTex, marbleTex, mandalaTex, flareTex] = await Promise.all([
     loadTex('./assets/textures/nusantara_sky.png', 1),
     loadTex('./assets/textures/batik_parang_gold.png', 2),
     loadTex('./assets/textures/candi_andesite.png', 3),
+    loadTex('./assets/textures/aura_mandala_surya.png', 1),
+    loadTex('./assets/textures/wahyu_flare_vfx.png', 1),
   ]);
+  wahyuFlareTex = flareTex;
 
   if (skyTex) {
     const backdrop = new THREE.Mesh(
@@ -1058,7 +1437,6 @@ async function initThreeScene() {
     scene.add(backdrop);
   }
 
-  // Dramatic volumetric-style golden throne spotlight cone (additive, super cheap)
   spotConeMat = new THREE.MeshBasicMaterial({
     color: 0xffd24d,
     transparent: true,
@@ -1071,7 +1449,6 @@ async function initThreeScene() {
   spotCone.position.set(0, HILL_SUMMIT_Y + 5.8, -0.2);
   scene.add(spotCone);
 
-  // Load Blender 5.3 GLB assets
   let arenaLoaded = false;
   try {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -1122,7 +1499,6 @@ async function initThreeScene() {
   }
 
   if (!arenaLoaded) {
-    // Minimal procedural fallback pyramid + throne
     const floor = new THREE.Mesh(
       new THREE.CylinderGeometry(10.6, 10.6, 0.4, 36),
       new THREE.MeshStandardMaterial({ color: 0x150f29, map: marbleTex || null, roughness: 0.45, metalness: 0.25 })
@@ -1150,16 +1526,39 @@ async function initThreeScene() {
     scene.add(throneCrownMesh);
   }
 
-  // Summit pulsing aura ring
+  // Summit Sacred Mandala Surya (AdditiveBlending for razor-sharp glowing floor geometry)
+  if (mandalaTex) {
+    mandalaMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.55, 3.55),
+      new THREE.MeshBasicMaterial({
+        map: mandalaTex,
+        color: 0xffd24d,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    mandalaMesh.rotation.x = -Math.PI / 2;
+    mandalaMesh.position.y = HILL_SUMMIT_Y + 0.06;
+    scene.add(mandalaMesh);
+  }
+
   throneAuraMesh = new THREE.Mesh(
-    new THREE.RingGeometry(1.12, 1.48, 36),
-    new THREE.MeshBasicMaterial({ color: 0xffd24d, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
+    new THREE.RingGeometry(1.18, 1.52, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd24d,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
   );
   throneAuraMesh.rotation.x = -Math.PI / 2;
   throneAuraMesh.position.y = HILL_SUMMIT_Y + 0.05;
   scene.add(throneAuraMesh);
 
-  // Subtle floating golden dust motes
   const starGeo = new THREE.BufferGeometry();
   const starCoords = new Float32Array(180 * 3);
   for (let i = 0; i < 180; i += 1) {
@@ -1202,40 +1601,69 @@ function stepSimulation(dt, elapsed) {
   if (shakeIntensity > 0) shakeIntensity = Math.max(0, shakeIntensity - dt * 1.4);
   if (cinemaTimer > 0) cinemaTimer = Math.max(0, cinemaTimer - dt);
 
+  // Step active Perang Sultan duel timer
+  if (activeDuel) {
+    activeDuel.timer -= dt;
+    if (activeDuel.timer <= 0) {
+      const winnerId = activeDuel.leftPower >= activeDuel.rightPower ? activeDuel.leftId : activeDuel.rightId;
+      const winner = players.get(winnerId);
+      activeDuel = null;
+      if (winner) {
+        winner.score += 300;
+        spawnWahyuShockwave(0xffd24d, 8.0, 1.0);
+        playSfx('crown');
+        showAlert('🏆 PEMENANG PERANG SULTAN!', `@${winner.uniqueId}`, 'Bonus Kemenangan Duel +300 Poin!', 4, 3400);
+        if (winner.uniqueId !== kingId && kingInvulnTimer <= 0) {
+          crownKing(winner, { shields: 2, bonusPoints: 150, label: '🏆 JUARA PERANG SULTAN!' });
+        }
+      }
+    }
+  }
+
   const king = kingId ? players.get(kingId) : null;
   if (king) {
     kingReignSeconds += dt;
-    king.score += dt * 10;
+    king.score += dt * (egoState.bountyRushActive ? 16 : 10);
     if (kingInvulnTimer > 0) kingInvulnTimer = Math.max(0, kingInvulnTimer - dt);
 
-    // Rising golden prestige aura motes around the King
+    // Passive slight stamina drain during Sudden Death to keep thrones volatile
+    if (egoState.suddenDeath && kingInvulnTimer <= 0) {
+      kingStamina = Math.max(8, kingStamina - dt * 2.2);
+    }
+
     auraMoteAccum += dt;
-    if (auraMoteAccum >= 0.35) {
+    if (auraMoteAccum >= (kingMythicActive ? 0.18 : 0.34)) {
       auraMoteAccum = 0;
       spawnBurst(
-        (Math.random() - 0.5) * 0.9,
+        (Math.random() - 0.5) * 0.95,
         HILL_SUMMIT_Y + 0.5,
-        -0.1 + (Math.random() - 0.5) * 0.6,
-        0xffe066,
+        -0.1 + (Math.random() - 0.5) * 0.65,
+        kingMythicActive ? 0xff4d6d : 0xffe066,
         1,
-        1.2
+        1.35
       );
     }
 
-    // Automatic provocation banners at 30s / 60s / 120s
     for (const ms of PROVOCATION_MILESTONES) {
       if (kingReignSeconds >= ms && !hitMilestones.has(ms)) {
         hitMilestones.add(ms);
+        reportServerEgo('record_reign', {
+          user: { uniqueId: king.uniqueId, nickname: king.nickname, avatarUrl: king.avatarUrl },
+          reignSeconds: ms,
+        });
+        const bounty = getCurrentBounty();
         showAlert(
           `🔥 ${ms} DETIK BERTAHTA!`,
           `@${king.uniqueId}`,
-          'Tak ada yang berani kudeta pakai Mawar / Donat?',
+          `Sayembara +${bounty} Poin! Siapa berani kudeta?`,
           ms >= 60 ? 4 : 2,
           3600
         );
       }
     }
   }
+
+  const attackDamageMult = egoState.suddenDeath ? 1.8 : 1.0;
 
   for (const p of players.values()) {
     if (p.boostTimer > 0) p.boostTimer = Math.max(0, p.boostTimer - dt);
@@ -1258,7 +1686,7 @@ function stepSimulation(dt, elapsed) {
     } else if (isKing) {
       p.radius += (0.08 - p.radius) * Math.min(1, dt * 6);
     } else {
-      const climbSpeed = p.boostTimer > 0 ? 1.55 : 0.72;
+      const climbSpeed = (p.boostTimer > 0 ? 1.55 : 0.72) * (egoState.suddenDeath ? 1.25 : 1.0);
       p.radius = Math.max(1.2, p.radius - climbSpeed * dt);
       p.angle += (p.boostTimer > 0 ? 0.95 : 0.45) * dt;
 
@@ -1267,13 +1695,13 @@ function stepSimulation(dt, elapsed) {
           crownKing(p, { shields: p.personalShields, bonusPoints: 100, label: 'RAJA PERTAMA!' });
           p.personalShields = 0;
         } else if (p.attackCooldown <= 0) {
-          p.attackCooldown = 1.15;
+          p.attackCooldown = egoState.suddenDeath ? 0.8 : 1.15;
           if (kingInvulnTimer <= 0) {
             if (kingShields > 0 && p.titanTimer > 0) {
               kingShields -= 1;
               spawnBurst(0, HILL_SUMMIT_Y + 0.9, 0, 0xffe066, 12, 3.6);
             } else if (kingShields <= 0) {
-              kingStamina -= p.titanTimer > 0 ? 35 : 14;
+              kingStamina -= (p.titanTimer > 0 ? 35 : 14) * attackDamageMult;
               spawnBurst(0, HILL_SUMMIT_Y + 0.8, 0, 0xff4d6d, 10, 3.2);
               if (kingStamina <= 0) {
                 crownKing(p, { shields: p.personalShields, bonusPoints: 100, label: 'KUDETA BERHASIL!' });
@@ -1298,12 +1726,12 @@ function stepSimulation(dt, elapsed) {
     }
 
     if (p.mesh && !usingFallback2D) {
-      const targetScale = p.titanTimer > 0 ? 1.82 : isKing ? 1.24 : 0.92;
+      const targetScale = p.titanTimer > 0 ? 1.82 : isKing ? (kingMythicActive ? 1.36 : 1.24) : 0.92;
       p.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, dt * 6));
 
       if (isKing) {
         p.mesh.position.set(0, p.y, 0.12);
-        p.mesh.lookAt(0, p.y, 12); // King faces the audience proudly!
+        p.mesh.lookAt(0, p.y, 12);
       } else {
         p.mesh.position.set(
           Math.cos(p.angle) * p.radius,
@@ -1313,11 +1741,10 @@ function stepSimulation(dt, elapsed) {
         p.mesh.lookAt(0, p.y + 0.5, 0);
       }
 
-      // Lightweight procedural limb & cape animation on Blender GLB nodes
       const ud = p.mesh.userData;
       const runFreq = p.boostTimer > 0 ? 14 : 8;
       if (isKing) {
-        if (ud.armR) ud.armR.rotation.x = -0.75 + Math.sin(elapsed * 3.2) * 0.28; // Proud scepter wave!
+        if (ud.armR) ud.armR.rotation.x = -0.75 + Math.sin(elapsed * 3.2) * 0.28;
         if (ud.armL) ud.armL.rotation.x = -0.18 + Math.sin(elapsed * 2.1) * 0.08;
         if (ud.legL) ud.legL.rotation.x = 0.2;
         if (ud.legR) ud.legR.rotation.x = 0.2;
@@ -1336,8 +1763,8 @@ function stepSimulation(dt, elapsed) {
         ud.shieldSphere.rotation.y = elapsed * 1.4;
       }
       if (ud.bodyMat) {
-        if (p.titanTimer > 0) {
-          ud.bodyMat.emissive.setHex(0xc27c00);
+        if (p.titanTimer > 0 || (isKing && kingMythicActive)) {
+          ud.bodyMat.emissive.setHex(kingMythicActive && isKing ? 0xd97706 : 0xc27c00);
           ud.bodyMat.emissiveIntensity = 0.72;
         } else {
           ud.bodyMat.emissive.setHex(0x000000);
@@ -1350,6 +1777,10 @@ function stepSimulation(dt, elapsed) {
   hudTickAccum += dt;
   if (hudTickAccum >= 0.25) {
     hudTickAccum = 0;
+    if (egoState.bountyRushActive && egoState.bountyRushRemainingSec > 0) {
+      egoState.bountyRushRemainingSec = Math.max(0, egoState.bountyRushRemainingSec - 0.25);
+      if (egoState.bountyRushRemainingSec <= 0) egoState.bountyRushActive = false;
+    }
     updateHud();
   }
 }
@@ -1358,24 +1789,39 @@ function updateVfx(dt, elapsed) {
   if (!THREE || usingFallback2D) return;
   if (arenaMixer) arenaMixer.update(dt);
 
+  const king = kingId ? players.get(kingId) : null;
+  const prestige = getPrestigeInfo(kingReignSeconds, king?.totalCoins || 0, Boolean(king));
+
   if (throneCrownMesh) {
     throneCrownMesh.rotation.z = elapsed * 1.4;
     throneCrownMesh.position.y = HILL_SUMMIT_Y + 2.6 + Math.sin(elapsed * 2.5) * 0.15;
   }
+  if (mandalaMesh) {
+    const spinSpeed = activeDuel ? 1.15 : kingMythicActive ? 0.8 : 0.35;
+    mandalaMesh.rotation.z = elapsed * spinSpeed;
+    const ms = (kingMythicActive ? 1.18 : 1.0) + Math.sin(elapsed * 2.6) * 0.06;
+    mandalaMesh.scale.set(ms, ms, 1);
+    mandalaMesh.material.color.setHex(
+      egoState.suddenDeath ? 0xff4d6d : kingInvulnTimer > 0 ? 0x34d399 : prestige.current.color
+    );
+    mandalaMesh.material.opacity = kingId ? 0.92 : 0.48;
+  }
   if (throneAuraMesh) {
     const s = 1 + Math.sin(elapsed * 3) * 0.08;
     throneAuraMesh.scale.set(s, s, 1);
-    throneAuraMesh.material.color.setHex(kingInvulnTimer > 0 ? 0x34d399 : 0xffd24d);
+    throneAuraMesh.material.color.setHex(
+      activeDuel ? 0xff4d6d : kingInvulnTimer > 0 ? 0x34d399 : prestige.current.color
+    );
   }
   if (spotConeMat) {
-    spotConeMat.opacity = kingId ? 0.115 + Math.sin(elapsed * 2.5) * 0.025 : 0.065;
+    spotConeMat.color.setHex(activeDuel ? 0xff6b6b : prestige.current.color);
+    spotConeMat.opacity = kingId ? (kingMythicActive ? 0.16 : 0.115) + Math.sin(elapsed * 2.5) * 0.025 : 0.065;
   }
 
   if (skyMat) {
-    skyMat.setHex(skyFlashTimer > 0 ? 0x3a1c14 : 0x120a26);
+    skyMat.setHex(skyFlashTimer > 0 ? skyFlashColor : egoState.suddenDeath ? 0x1e091a : 0x120a26);
   }
 
-  // Coronation Camera Cinema smoothly zooms closer to Throne on new King!
   const targetZ = cinemaTimer > 0 ? 11.4 : 15.2;
   const targetY = cinemaTimer > 0 ? 7.6 : 8.85;
   const targetLookY = cinemaTimer > 0 ? 4.3 : 2.55;
@@ -1398,7 +1844,23 @@ function updateVfx(dt, elapsed) {
     pr.mesh.rotation.x += dt * 7;
   }
 
-  // Update pooled particles
+  for (let i = shockwaves.length - 1; i >= 0; i -= 1) {
+    const sw = shockwaves[i];
+    sw.life -= dt;
+    if (sw.life <= 0) {
+      scene.remove(sw.mesh);
+      sw.mesh.geometry.dispose();
+      sw.mesh.material.dispose();
+      shockwaves.splice(i, 1);
+      continue;
+    }
+    const prog = 1 - sw.life / sw.maxLife;
+    const sc = 0.6 + prog * sw.maxScale;
+    sw.mesh.scale.set(sc, sc, 1);
+    sw.mesh.rotation.z += dt * 1.8;
+    sw.mesh.material.opacity = Math.max(0, (1 - prog) * 0.92);
+  }
+
   for (let i = 0; i < particlePool.length; i += 1) {
     const pt = particlePool[i];
     if (!pt.active) continue;
@@ -1416,7 +1878,6 @@ function updateVfx(dt, elapsed) {
     pt.mesh.scale.setScalar(Math.max(0.1, pt.life / pt.maxLife));
   }
 
-  // Update pooled meteors & coins
   for (let i = 0; i < meteorPool.length; i += 1) {
     const m = meteorPool[i];
     if (!m.active) continue;
@@ -1505,6 +1966,10 @@ function animate(now) {
 // ---------------------------------------------------------------------------
 function updateStatusBadges(status) {
   if (!status) return;
+  if (status.ego) {
+    egoState = { ...egoState, ...status.ego };
+    renderHofStrip();
+  }
   const tk = status.tiktok || {};
   const tkBadge = document.getElementById('status-tiktok');
   if (tk.connected) {
@@ -1548,6 +2013,12 @@ function connectEventStream() {
   es.addEventListener('status', (e) => {
     try { updateStatusBadges(JSON.parse(e.data)); } catch {}
   });
+  es.addEventListener('ego_state', (e) => {
+    try {
+      egoState = { ...egoState, ...JSON.parse(e.data) };
+      updateHud();
+    } catch {}
+  });
   es.addEventListener('game_event', (e) => {
     try { handleGameEvent(JSON.parse(e.data)); } catch {}
   });
@@ -1558,6 +2029,24 @@ function connectEventStream() {
     try {
       const msg = JSON.parse(e.data);
       if (msg.action === 'reset_round') resetRound();
+      if (msg.action === 'sudden_death') {
+        egoState.suddenDeath = Boolean(msg.enabled);
+        if (egoState.suddenDeath) {
+          playSfx('duel');
+          showAlert('⚡ MODE PERANG CEPAT!', 'SUDDEN DEATH 2X', 'Serangan & kerusakan tahta berlipat ganda!', 3, 3000);
+        }
+        updateHud();
+      }
+      if (msg.action === 'bounty_rush') {
+        egoState.bountyRushActive = true;
+        egoState.bountyRushRemainingSec = msg.durationSec || 30;
+        playSfx('duel');
+        showAlert('💀 SAYEMBARA 2X AKTIF!', `REBUT +${getCurrentBounty()} POIN`, 'Tumbangkan Maharaja sekarang sebelum waktu habis!', 4, 3400);
+        updateHud();
+      }
+      if (msg.action === 'provoke_banner' && msg.text) {
+        addFeedToast(`📢 ${msg.text}`, 'revenge');
+      }
     } catch {}
   });
 }
@@ -1573,6 +2062,7 @@ function buildSimPayload(kind) {
     case 'rose': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mawar', diamondCount: 1, repeatCount: 1, giftType: 1, repeatEnd: true } };
     case 'heart': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Jari Hati', diamondCount: 5, repeatCount: 1, giftType: 1, repeatEnd: true } };
     case 'donut': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Donat', diamondCount: 30, repeatCount: 1, giftType: 1, repeatEnd: true } };
+    case 'crown': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mahkota', diamondCount: 150, repeatCount: 1, giftType: 0, repeatEnd: true } };
     case 'sultan': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Singa', diamondCount: 29999, repeatCount: 1, giftType: 0, repeatEnd: true } };
     case 'reset': return { event: 'reset_round', data: {} };
     default: return null;
@@ -1610,6 +2100,26 @@ function bindHostControls() {
     const fb = document.getElementById('tk-feedback');
     fb.textContent = 'Koneksi diputuskan.';
     fb.className = 'feedback-msg';
+  });
+
+  document.getElementById('btn-sudden-death').addEventListener('click', () => {
+    ensureAudioContext();
+    reportServerEgo('sudden_death', { enabled: !egoState.suddenDeath });
+  });
+
+  document.getElementById('btn-bounty-rush').addEventListener('click', () => {
+    ensureAudioContext();
+    reportServerEgo('bounty_rush', { durationSec: 30 });
+  });
+
+  document.getElementById('btn-provoke-tts').addEventListener('click', () => {
+    ensureAudioContext();
+    reportServerEgo('provoke_tts', { preset: kingId ? 'taunt_challengers' : 'taunt_empty' });
+  });
+
+  document.getElementById('btn-demo-war').addEventListener('click', () => {
+    ensureAudioContext();
+    reportServerEgo('demo_war');
   });
 
   document.querySelectorAll('[data-sim]').forEach((btn) => {

@@ -4,3 +4,5 @@
 node_modules/
 *.log
 *.blend1
+.hall-of-fame.json
+*.zip

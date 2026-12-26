@@ -10,6 +10,11 @@ import {
   normalizeIncomingEvent,
   sanitizeSpeechText,
 } from '../lib/gift-rules.mjs';
+import {
+  computeBountyPoints,
+  createEgoEngine,
+  resolvePrestigeTier,
+} from '../lib/ego-engine.mjs';
 import { normalizeTikTokUsername } from '../lib/tiktok-live-client.mjs';
 import { maskApiKey } from '../lib/tts-service.mjs';
 import { createAppServer } from '../server.mjs';
@@ -23,13 +28,23 @@ test('sanitizeSpeechText removes URLs, repeated chars, and truncates cleanly', (
   assert.ok(cleaned.includes('Halo'));
 });
 
-test('classifyGift matches specific named gifts and coin fallbacks', () => {
+test('classifyGift matches specific named gifts, coin fallbacks, and Mythic Tier 5', () => {
   assert.equal(classifyGift({ giftName: 'Mawar', diamondCount: 1 }).actionId, 'bom_kudeta');
   assert.equal(classifyGift({ giftName: 'Rose', diamondCount: 1 }).actionId, 'bom_kudeta');
   assert.equal(classifyGift({ giftName: 'Jari Hati', diamondCount: 5 }).actionId, 'tameng_jetpack');
   assert.equal(classifyGift({ giftName: 'Kopi', diamondCount: 1 }).actionId, 'tameng_jetpack');
   assert.equal(classifyGift({ giftName: 'Donat', diamondCount: 30 }).actionId, 'titan_petir');
-  assert.equal(classifyGift({ giftName: 'Singa', diamondCount: 29999 }).actionId, 'meteor_sultan');
+
+  const singa = classifyGift({ giftName: 'Singa', diamondCount: 29999 });
+  assert.equal(singa.actionId, 'meteor_sultan');
+  assert.equal(singa.egoTier, 5);
+  assert.equal(singa.isMythicSultan, true);
+  assert.equal(singa.spectacleId, 'cakrawartin_eclipse');
+
+  const mahkota = classifyGift({ giftName: 'Mahkota', diamondCount: 150 });
+  assert.equal(mahkota.actionId, 'meteor_sultan');
+  assert.equal(mahkota.egoTier, 4);
+  assert.equal(mahkota.isMythicSultan, false);
 
   // Fallbacks by coin total when gift name is unknown
   assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 1 }).actionId, 'bom_kudeta');
@@ -37,6 +52,43 @@ test('classifyGift matches specific named gifts and coin fallbacks', () => {
   assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 50 }).actionId, 'titan_petir');
   assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 250 }).actionId, 'meteor_sultan');
   assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 25, repeatCount: 2 }).actionId, 'titan_petir');
+  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 600 }).isMythicSultan, true);
+});
+
+test('ego-engine resolves 7 prestige tiers, calculates bounty, and persists Hall of Fame', () => {
+  assert.equal(resolvePrestigeTier(0, 0).id, 'senopati');
+  assert.equal(resolvePrestigeTier(50, 0).id, 'adipati');
+  assert.equal(resolvePrestigeTier(0, 500).id, 'cakrawartin');
+  assert.equal(resolvePrestigeTier(250, 0).id, 'dewa_abadi');
+
+  const normalBounty = computeBountyPoints({ reignSeconds: 60, kingShields: 2, coupStreak: 1, bountyRush: false });
+  const rushBounty = computeBountyPoints({ reignSeconds: 60, kingShields: 2, coupStreak: 1, bountyRush: true });
+  assert.equal(rushBounty, normalBounty * 2);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ego-test-'));
+  const hofFile = path.join(tmpDir, 'hof.json');
+  try {
+    const engine = createEgoEngine({ storagePath: hofFile });
+    engine.recordGift({ uniqueId: 'sultan_a', nickname: 'Sultan A' }, 120);
+    engine.recordCoup({ uniqueId: 'algojo_b', nickname: 'Algojo B' });
+    engine.recordCoup({ uniqueId: 'algojo_b', nickname: 'Algojo B' });
+    engine.recordReign({ uniqueId: 'raja_c', nickname: 'Raja C' }, 95);
+
+    const st = engine.getPublicState();
+    assert.equal(st.topSpender.uniqueId, 'sultan_a');
+    assert.equal(st.topSpender.totalCoins, 120);
+    assert.equal(st.topSlayer.uniqueId, 'algojo_b');
+    assert.equal(st.topSlayer.coups, 2);
+    assert.equal(st.longestReign.uniqueId, 'raja_c');
+    assert.equal(st.longestReign.bestReign, 95);
+
+    // Reload from disk to confirm persistence
+    const reloaded = createEgoEngine({ storagePath: hofFile }).getPublicState();
+    assert.equal(reloaded.topSpender.uniqueId, 'sultan_a');
+    assert.equal(reloaded.longestReign.bestReign, 95);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('normalizeIncomingEvent suppresses interim TikFinity gift streaks', () => {
@@ -84,7 +136,7 @@ test('normalizeIncomingEvent handles tiktok-live-connector v2.6 nested payloads'
       },
       giftId: 5655,
       repeatCount: 2,
-      repeatEnd: 0, // protobuf numeric false
+      repeatEnd: 0,
       giftDetails: {
         giftName: 'Mawar',
         diamondCount: 1,
@@ -132,10 +184,11 @@ test('maskApiKey never exposes raw secret key', () => {
   assert.equal(maskApiKey(''), '');
 });
 
-test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, and handles offline standby', async () => {
+test('HTTP server serves pages, new UI/VFX assets, ego controls, direct TikTok LIVE client, and masks keys', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahta-test-'));
   const tmpConfig = path.join(tmpDir, 'tts-config.json');
   const tmpTikTokConfig = path.join(tmpDir, 'tiktok-config.json');
+  const tmpHof = path.join(tmpDir, 'hall-of-fame.json');
   const fakeAudioBytes = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]);
   const mockFetch = async () => ({
     ok: true,
@@ -171,6 +224,7 @@ test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, 
     autoConnectTikTok: false,
     configPath: tmpConfig,
     tiktokConfigPath: tmpTikTokConfig,
+    hallOfFamePath: tmpHof,
     TikTokConnectionClass: MockTikTokConnection,
     fetchImpl: mockFetch,
   });
@@ -184,7 +238,7 @@ test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, 
     const panelRes = await fetch(`${base}/panel.html`);
     assert.equal(panelRes.status, 200);
 
-    // Verify Blender GLB assets and Nano Banana texture are served with proper MIME types
+    // Verify Blender GLB assets + Nano Banana + New v2 Ego UI & VFX assets
     for (const model of ['royal_arena.glb', 'royal_character.glb', 'gift_props.glb']) {
       const mRes = await fetch(`${base}/assets/models/${model}`);
       assert.equal(mRes.status, 200);
@@ -192,9 +246,37 @@ test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, 
       const buf = Buffer.from(await mRes.arrayBuffer());
       assert.ok(buf.length > 1024, `${model} must be non-empty`);
     }
-    const emblemRes = await fetch(`${base}/assets/textures/garuda_surya_crest.png`);
-    assert.equal(emblemRes.status, 200);
-    assert.ok((await emblemRes.arrayBuffer()).byteLength > 1024);
+    for (const assetPath of [
+      '/assets/textures/garuda_surya_crest.png',
+      '/assets/textures/aura_mandala_surya.png',
+      '/assets/textures/wahyu_flare_vfx.png',
+      '/assets/ui/frame_maharaja_gold.png',
+      '/assets/ui/frame_mythic_cakrawartin.png',
+      '/assets/ui/badge_bounty_keris.png',
+      '/assets/ui/banner_coronation_scroll.png',
+    ]) {
+      const aRes = await fetch(`${base}${assetPath}`);
+      assert.equal(aRes.status, 200, `${assetPath} must return 200`);
+      assert.equal(aRes.headers.get('content-type'), 'image/png');
+      assert.ok((await aRes.arrayBuffer()).byteLength > 1024, `${assetPath} must be non-empty`);
+    }
+
+    // Verify Ego Control API (Sudden Death, Bounty Rush, Hall of Fame)
+    const sdRes = await fetch(`${base}/api/ego/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'sudden_death', enabled: true }),
+    });
+    assert.equal(sdRes.status, 200);
+    assert.equal((await sdRes.json()).ego.suddenDeath, true);
+
+    const brRes = await fetch(`${base}/api/ego/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'bounty_rush', durationSec: 25 }),
+    });
+    assert.equal(brRes.status, 200);
+    assert.equal((await brRes.json()).ego.bountyRushActive, true);
 
     // Connect direct TikTok LIVE via URL + optional Euler key (must stay masked)
     const fakeEuler = 'euler_secret_key_sample_ab12';
@@ -235,8 +317,9 @@ test('HTTP server serves pages, connects direct TikTok LIVE client, masks keys, 
     const stAfterEvents = await (await fetch(`${base}/api/status`)).json();
     assert.equal(stAfterEvents.stats.chats, 1);
     assert.equal(stAfterEvents.stats.gifts, 1);
+    assert.equal(stAfterEvents.ego.topSpender.uniqueId, 'budi');
 
-    // Test UserOfflineError switches cleanly into standby mode (HTTP 200, waitingForLive: true)
+    // Test UserOfflineError switches cleanly into standby mode
     mockOfflineMode = true;
     const offRes = await fetch(`${base}/api/tiktok/connect`, {
       method: 'POST',

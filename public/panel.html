@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Host &amp; ElevenLabs — Singgasana Nusantara 3D</title>
+  <title>Panel Host &amp; Perang Sultan — Singgasana Nusantara 3D</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="panel-body">
   <div class="panel-container">
     <header class="panel-header">
       <div>
-        <h1>👑 Panel Kontrol — Singgasana Nusantara 3D</h1>
-        <p>Gunakan panel ini di Chrome saat <strong>game.html?live=1</strong> berjalan bersih di TikTok LIVE Studio.</p>
+        <h1>👑 Panel Kontrol — Singgasana Nusantara 3D v2</h1>
+        <p>Kontrol LIVE Studio, Pemicu Perang Ego, Prasasti Agung, dan ElevenLabs saat <strong>game.html?live=1</strong> berjalan.</p>
       </div>
       <div class="status-row" style="margin: 0;">
         <span id="p-tiktok" class="badge warn">LIVE: Belum dihubungkan</span>
@@ -45,6 +45,45 @@
     </section>
 
     <section class="section-card">
+      <h3>🔥 Kontrol Perang Ego &amp; Provokasi Penonton (LIVE Boost)</h3>
+      <div class="sim-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+        <button id="p-sudden-death" class="btn btn-danger" type="button">⚡ Perang Cepat (2x): OFF</button>
+        <button id="p-bounty-rush" class="btn btn-gold" type="button">💀 Picu Sayembara 2x (30s)</button>
+        <button id="p-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang Sultan (Auto)</button>
+        <button class="btn" type="button" data-provoke="taunt_challengers">📢 Tantang Sultan Lain</button>
+        <button class="btn" type="button" data-provoke="taunt_bounty">📢 Umumkan Sayembara</button>
+        <button class="btn" type="button" data-provoke="taunt_war">📢 Tabuh Genderang Perang</button>
+      </div>
+      <div id="p-ego-msg" class="feedback-msg"></div>
+    </section>
+
+    <section class="section-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <h3 style="margin: 0;">🏆 Prasasti Agung (Hall of Fame Sesi Ini)</h3>
+        <button id="p-reset-hof" class="btn btn-danger" type="button" style="padding: 5px 10px; font-size: 11.5px;">🗑️ Reset Prasasti</button>
+      </div>
+      <div class="stats-grid" style="margin-top: 10px;">
+        <div class="metric-box"><div id="hof-p-spender" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">💎 Sultan Terkaya</div></div>
+        <div class="metric-box"><div id="hof-p-reign" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">⏳ Rekor Tahta Terlama</div></div>
+        <div class="metric-box"><div id="hof-p-slayer" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">⚔️ Algojo Kudeta</div></div>
+      </div>
+      <table class="hof-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Sultan</th>
+            <th>Total Koin</th>
+            <th>Kudeta</th>
+            <th>Tahta Terlama</th>
+          </tr>
+        </thead>
+        <tbody id="hof-tbody">
+          <tr><td colspan="5" style="color: var(--color-text-muted); text-align: center;">Belum ada catatan Sultan pada sesi ini.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section-card">
       <h3>Link Penting (Siap Tempel)</h3>
       <div class="link-box">
         <code id="link-live">http://localtest.me:3430/game.html?live=1</code>
@@ -71,18 +110,19 @@
           <input id="p-user" type="text" placeholder="misal: budi_sultan" />
         </div>
         <div class="field">
-          <label for="p-comment">Komentar Simulasi</label>
+          <label for="p-comment">Komentar / Sabda Maharaja</label>
           <input id="p-comment" type="text" value="Serbu Candi, rebut Singgasana!" />
         </div>
         <div class="sim-grid">
-          <button class="btn" type="button" data-sim="chat">💬 Serbu Candi</button>
+          <button class="btn" type="button" data-sim="chat">💬 Serbu / Sabda</button>
           <button class="btn" type="button" data-sim="like">❤️ Langkah Angin</button>
           <button class="btn" type="button" data-sim="follow">➕ Api Suci (Follow)</button>
           <button class="btn" type="button" data-sim="rose">🌹 Mawar (Cetbang)</button>
           <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Mandala)</button>
           <button class="btn" type="button" data-sim="donut">🍩 Donat (Gatotkaca)</button>
-          <button class="btn btn-gold" type="button" data-sim="sultan">👑 Sultan (Wahyu Meteor)</button>
-          <button class="btn btn-danger" type="button" data-sim="reset">🔄 Reset Tahta</button>
+          <button class="btn btn-gold" type="button" data-sim="crown">👑 Mahkota (Meteor)</button>
+          <button class="btn btn-gold" type="button" data-sim="sultan">🦁 Singa (Gerhana Dewa)</button>
+          <button class="btn btn-danger" type="button" data-sim="reset" style="grid-column: span 2;">🔄 Reset Tahta Ronde</button>
         </div>
         <div id="p-sim-msg" class="feedback-msg"></div>
       </section>
@@ -145,19 +185,25 @@
     <section class="section-card">
       <h3>📋 Catatan Cepat TikTok LIVE Studio</h3>
       <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-text-muted); line-height: 1.65;">
-        <li><strong>Tanpa TikFinity!</strong> Cukup jalankan <code>mulai.bat</code>, lalu masukkan <code>@username</code> TikTok kamu di panel ini (atau di tombol <strong>🛠️ Host &amp; Tes</strong> pada layar game).</li>
+        <li><strong>Tanpa TikFinity!</strong> Cukup jalankan <code>mulai.bat</code>, lalu masukkan <code>@username</code> TikTok kamu di panel ini.</li>
         <li>Di TikTok LIVE Studio: klik <strong>+ Tambah → Tautan</strong>, tempel <code>http://localtest.me:3430/game.html?live=1</code>.</li>
         <li>Aktifkan <strong>Resolusi khusus: 1080 × 1920</strong> dan pastikan <strong>Aktifkan suara = ON</strong>.</li>
-        <li>Suara komentar &amp; Sultan sudah langsung keluar dari link game (ElevenLabs / Fallback Indonesia Gratis), jadi <strong>tidak perlu</strong> aplikasi tambahan lain selain <strong>mulai.bat</strong> dan <strong>TikTok LIVE Studio</strong>.</li>
+        <li>Gunakan tombol <strong>⚡ Perang Cepat (2x)</strong>, <strong>💀 Sayembara 2x</strong>, atau <strong>📢 Provokasi TTS</strong> saat penonton mulai tenang untuk memancing perebutan Tahta!</li>
       </ul>
     </section>
   </div>
 
   <script>
     const RANDOM_NAMES = ['sari.manis', 'budi_77', 'rina22', 'eko_boss', 'dewi.vip', 'joko_king', 'lala_99', 'agus.pro', 'bimo_sultan', 'putri_zz'];
+    let currentSuddenDeath = false;
 
     function randomName() {
       return RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+    }
+
+    function fmtSec(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     }
 
     function simPayload(kind) {
@@ -171,6 +217,7 @@
         case 'rose': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mawar', diamondCount: 1, repeatCount: 1, giftType: 1, repeatEnd: true } };
         case 'heart': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Jari Hati', diamondCount: 5, repeatCount: 1, giftType: 1, repeatEnd: true } };
         case 'donut': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Donat', diamondCount: 30, repeatCount: 1, giftType: 1, repeatEnd: true } };
+        case 'crown': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mahkota', diamondCount: 150, repeatCount: 1, giftType: 0, repeatEnd: true } };
         case 'sultan': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Singa', diamondCount: 29999, repeatCount: 1, giftType: 0, repeatEnd: true } };
         case 'reset': return { event: 'reset_round', data: {} };
         default: return null;
@@ -184,11 +231,43 @@
       el.className = `feedback-msg ${cls}`.trim();
     }
 
+    function renderEgo(ego) {
+      if (!ego) return;
+      currentSuddenDeath = Boolean(ego.suddenDeath);
+      document.getElementById('p-sudden-death').textContent = currentSuddenDeath
+        ? '⚡ Perang Cepat (2x): ON'
+        : '⚡ Perang Cepat (2x): OFF';
+
+      document.getElementById('hof-p-spender').textContent = ego.topSpender
+        ? `@${ego.topSpender.uniqueId} (${ego.topSpender.totalCoins})`
+        : '—';
+      document.getElementById('hof-p-reign').textContent = ego.longestReign
+        ? `@${ego.longestReign.uniqueId} (${fmtSec(ego.longestReign.bestReign)})`
+        : '—';
+      document.getElementById('hof-p-slayer').textContent = ego.topSlayer
+        ? `@${ego.topSlayer.uniqueId} (${ego.topSlayer.coups}x)`
+        : '—';
+
+      const tbody = document.getElementById('hof-tbody');
+      const list = Array.isArray(ego.topSupporters) ? ego.topSupporters : [];
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color: var(--color-text-muted); text-align: center;">Belum ada catatan Sultan pada sesi ini.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      list.forEach((s, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>#${idx + 1}</td><td><strong>@${s.uniqueId}</strong></td><td>${s.totalCoins}</td><td>${s.coups}x</td><td>${fmtSec(s.bestReign)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
     function renderStatus(status) {
       if (!status) return;
       document.getElementById('link-live').textContent = status.links.liveGame;
       document.getElementById('link-test').textContent = status.links.testGame;
       document.getElementById('p-clients').textContent = `Layar terhubung: ${status.clients}`;
+      if (status.ego) renderEgo(status.ego);
 
       const tk = status.tiktok || {};
       const tkBadge = document.getElementById('p-tiktok');
@@ -249,6 +328,46 @@
       const res = await fetch('/api/status');
       if (res.ok) renderStatus(await res.json());
     }
+
+    async function sendEgoControl(payload, okText) {
+      const res = await fetch('/api/ego/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        if (data.ego) renderEgo(data.ego);
+        setFeedback('p-ego-msg', okText || 'Berhasil!', 'ok');
+      } else {
+        setFeedback('p-ego-msg', data.error || 'Gagal menjalankan aksi.', 'err');
+      }
+    }
+
+    document.getElementById('p-sudden-death').addEventListener('click', () => {
+      sendEgoControl(
+        { action: 'sudden_death', enabled: !currentSuddenDeath },
+        !currentSuddenDeath ? 'Mode Perang Cepat 2x AKTIF!' : 'Mode Perang Cepat dimatikan.'
+      );
+    });
+
+    document.getElementById('p-bounty-rush').addEventListener('click', () => {
+      sendEgoControl({ action: 'bounty_rush', durationSec: 30 }, 'Sayembara 2x aktif selama 30 detik!');
+    });
+
+    document.getElementById('p-demo-war').addEventListener('click', () => {
+      sendEgoControl({ action: 'demo_war' }, 'Demo Perang Sultan dimulai di layar game!');
+    });
+
+    document.querySelectorAll('[data-provoke]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendEgoControl({ action: 'provoke_tts', preset: btn.dataset.provoke }, 'Sabda provokasi disiarkan via TTS!');
+      });
+    });
+
+    document.getElementById('p-reset-hof').addEventListener('click', () => {
+      sendEgoControl({ action: 'reset_hof' }, 'Prasasti Agung berhasil direset.');
+    });
 
     document.getElementById('tk-connect').addEventListener('click', async () => {
       const btn = document.getElementById('tk-connect');
@@ -393,6 +512,9 @@
     const es = new EventSource('/api/stream');
     es.addEventListener('status', (e) => {
       try { renderStatus(JSON.parse(e.data)); } catch {}
+    });
+    es.addEventListener('ego_state', (e) => {
+      try { renderEgo(JSON.parse(e.data)); } catch {}
     });
     refreshStatus();
   </script>
