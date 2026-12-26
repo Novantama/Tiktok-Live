@@ -106,6 +106,44 @@ let audioUnlocked = false;
 let audioManifest = { bgm: {}, sfx: {}, voice: {} };
 let bgmEl = null;
 let currentVoiceEl = null;
+const voiceQueue = [];
+const BGM_NORMAL_VOL = 0.28;
+const BGM_DUCK_VOL = 0.10;
+
+function duckBgm(active) {
+  if (!bgmEl) return;
+  bgmEl.volume = active ? BGM_DUCK_VOL : BGM_NORMAL_VOL;
+}
+
+function playNextVoice() {
+  if (currentVoiceEl && !currentVoiceEl.paused) return;
+  const nextId = voiceQueue.shift();
+  if (!nextId) {
+    duckBgm(false);
+    return;
+  }
+  const url = audioManifest.voice?.[nextId];
+  if (!url) {
+    playNextVoice();
+    return;
+  }
+  duckBgm(true);
+  const el = new Audio(url);
+  el.volume = 0.88;
+  el.onended = () => {
+    currentVoiceEl = null;
+    playNextVoice();
+  };
+  el.onerror = () => {
+    currentVoiceEl = null;
+    playNextVoice();
+  };
+  currentVoiceEl = el;
+  el.play().catch(() => {
+    currentVoiceEl = null;
+    playNextVoice();
+  });
+}
 
 async function loadAudioManifest() {
   try {
@@ -127,7 +165,7 @@ function unlockAudio() {
   if (bgmUrl) {
     bgmEl = new Audio(bgmUrl);
     bgmEl.loop = true;
-    bgmEl.volume = 0.22;
+    bgmEl.volume = BGM_NORMAL_VOL;
     bgmEl.play().catch(() => {});
   }
 }
@@ -157,13 +195,10 @@ function playSfx(id, vol = 0.55) {
 }
 
 function playVoiceCue(cueId) {
-  if (!audioUnlocked) return;
-  const url = audioManifest.voice?.[cueId];
-  if (!url) return;
-  if (currentVoiceEl && !currentVoiceEl.paused) return; // avoid stacking voices
-  currentVoiceEl = new Audio(url);
-  currentVoiceEl.volume = 0.85;
-  currentVoiceEl.play().catch(() => {});
+  if (!audioUnlocked || !audioManifest.voice?.[cueId]) return;
+  if (voiceQueue.length >= 2) return; // GDD: max 2 queued voices to prevent stacking
+  voiceQueue.push(cueId);
+  playNextVoice();
 }
 
 // ============================================================
