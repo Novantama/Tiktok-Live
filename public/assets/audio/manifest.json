@@ -1,4 +1,10 @@
 {
+  "model": "eleven_v3",
+  "nativeVoices": {
+    "mas": "q8qwd1jY2jS3AWOBeq25",
+    "hype": "plgKUYgnlZ1DCNh54DwJ",
+    "emak": "I7sakys8pBZ1Z5f0UhT9"
+  },
   "bgm": {
     "bgm_warkop_chill": "/assets/audio/bgm/bgm_warkop_chill.mp3"
   },
@@ -30,6 +36,7 @@
     "v_kopi": "/assets/audio/voice/v_kopi.mp3",
     "v_indomie": "/assets/audio/voice/v_indomie.mp3",
     "v_gorengan": "/assets/audio/voice/v_gorengan.mp3",
+    "v_gacha": "/assets/audio/voice/v_gacha.mp3",
     "v_utang_kejar": "/assets/audio/voice/v_utang_kejar.mp3",
     "v_ngaku_ketahuan": "/assets/audio/voice/v_ngaku_ketahuan.mp3",
     "v_ngaku_lolos": "/assets/audio/voice/v_ngaku_lolos.mp3",
@@ -37,24 +44,23 @@
     "v_mabar": "/assets/audio/voice/v_mabar.mp3",
     "v_catur_flip": "/assets/audio/voice/v_catur_flip.mp3",
     "v_curhat": "/assets/audio/voice/v_curhat.mp3",
+    "v_jodoh": "/assets/audio/voice/v_jodoh.mp3",
     "v_kucing_pus": "/assets/audio/voice/v_kucing_pus.mp3",
     "v_kucing_hus": "/assets/audio/voice/v_kucing_hus.mp3",
-    "v_parkir": "/assets/audio/voice/v_parkir.mp3",
-    "v_pengamen": "/assets/audio/voice/v_pengamen.mp3",
-    "v_byarpet": "/assets/audio/voice/v_byarpet.mp3",
     "v_cabai": "/assets/audio/voice/v_cabai.mp3",
     "v_emak_razia": "/assets/audio/voice/v_emak_razia.mp3",
     "v_borong_sultan": "/assets/audio/voice/v_borong_sultan.mp3",
-    "v_naik_kelas": "/assets/audio/voice/v_naik_kelas.mp3",
-    "v_pocong": "/assets/audio/voice/v_pocong.mp3",
-    "v_kunti": "/assets/audio/voice/v_kunti.mp3",
+    "v_parkir": "/assets/audio/voice/v_parkir.mp3",
+    "v_pengamen": "/assets/audio/voice/v_pengamen.mp3",
+    "v_byarpet": "/assets/audio/voice/v_byarpet.mp3",
+    "v_hansip": "/assets/audio/voice/v_hansip.mp3",
     "v_tahu_emas": "/assets/audio/voice/v_tahu_emas.mp3",
     "v_masak_sukses": "/assets/audio/voice/v_masak_sukses.mp3",
-    "v_jodoh": "/assets/audio/voice/v_jodoh.mp3",
-    "v_hansip": "/assets/audio/voice/v_hansip.mp3",
-    "v_gacha": "/assets/audio/voice/v_gacha.mp3"
+    "v_pocong": "/assets/audio/voice/v_pocong.mp3",
+    "v_kunti": "/assets/audio/voice/v_kunti.mp3",
+    "v_naik_kelas": "/assets/audio/voice/v_naik_kelas.mp3"
   },
-  "generatedAt": "2026-12-26T11:44:04.045Z",
+  "generatedAt": "2026-12-26T12:04:32.413Z",
   "sfx_wav": {
     "byarpet_off": "/assets/audio/sfx/byarpet_off.wav",
     "gelas_ting": "/assets/audio/sfx/gelas_ting.wav",
