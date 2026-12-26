@@ -801,8 +801,8 @@ function makeNameSprite(label, isKing = false, isMythic = false) {
   texture.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.45, 0.55, 1);
-  sprite.position.set(0, 2.38, 0);
+  sprite.scale.set(1.75, 0.39, 1);
+  sprite.position.set(0, 2.18, 0);
   sprite.renderOrder = 10;
   return sprite;
 }
@@ -829,8 +829,8 @@ function makeChatSprite(comment) {
 
   const tex = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.scale.set(2.6, 0.62, 1);
-  sprite.position.set(0, 3.02, 0);
+  sprite.scale.set(2.05, 0.48, 1);
+  sprite.position.set(0, 2.66, 0);
   sprite.renderOrder = 12;
   return sprite;
 }
@@ -1884,6 +1884,18 @@ function stepSimulation(dt, elapsed) {
       }
 
       const ud = p.mesh.userData;
+      // Keep 3D nameplates & chat bubbles visually consistent regardless of Titan/King/foreground scaling
+      const invScale = 1 / Math.max(0.85, p.mesh.scale.x);
+      const distClamp = p.mesh.position.z > 2.5
+        ? Math.max(0.58, 1 - (p.mesh.position.z - 2.5) * 0.11)
+        : 1;
+      const spriteMul = invScale * distClamp;
+      if (ud.nameSprite) {
+        ud.nameSprite.scale.set(1.75 * spriteMul, 0.39 * spriteMul, 1);
+      }
+      if (ud.chatSprite) {
+        ud.chatSprite.scale.set(2.05 * spriteMul, 0.48 * spriteMul, 1);
+      }
       const runFreq = p.boostTimer > 0 ? 14 : 8;
       if (isKing) {
         if (ud.armR) ud.armR.rotation.x = -0.75 + Math.sin(elapsed * 3.2) * 0.28;
