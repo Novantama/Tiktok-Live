@@ -374,6 +374,25 @@ test('HTTP server serves pages, new UI/VFX assets, ego controls, direct TikTok L
     assert.equal(clipRes.status, 200);
     const clipBuf = Buffer.from(await clipRes.arrayBuffer());
     assert.equal(clipBuf.length, fakeAudioBytes.length);
+
+    // Verify ElevenLabs audio manifest and soundboard trigger endpoints
+    const manifestRes = await fetch(`${base}/api/audio/manifest`);
+    assert.equal(manifestRes.status, 200);
+    const manifestJson = await manifestRes.json();
+    assert.equal(manifestJson.ok, true);
+    assert.ok(manifestJson.manifest && Array.isArray(manifestJson.manifest.bgm));
+    assert.ok(Array.isArray(manifestJson.manifest.sfx));
+    assert.ok(Array.isArray(manifestJson.manifest.voice));
+
+    const playRes = await fetch(`${base}/api/audio/play`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'bgm', mode: 'war', volume: 0.35 }),
+    });
+    assert.equal(playRes.status, 200);
+    const playJson = await playRes.json();
+    assert.equal(playJson.ok, true);
+    assert.equal(playJson.trigger.mode, 'war');
   } finally {
     await app.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });

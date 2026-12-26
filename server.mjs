@@ -13,6 +13,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const DEFAULT_CONFIG_PATH = path.join(__dirname, '.tts-config.json');
 const DEFAULT_TIKTOK_CONFIG_PATH = path.join(__dirname, '.tiktok-config.json');
 const DEFAULT_HOF_PATH = path.join(__dirname, '.hall-of-fame.json');
+const AUDIO_MANIFEST_PATH = path.join(PUBLIC_DIR, 'assets', 'audio', 'manifest.json');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -267,6 +268,46 @@ export function createAppServer({
 
       if (method === 'GET' && pathname === '/api/hall-of-fame') {
         sendJson(res, 200, { ok: true, ego: egoEngine.getPublicState() });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/audio/manifest') {
+        try {
+          if (!fs.existsSync(AUDIO_MANIFEST_PATH)) {
+            sendJson(res, 200, {
+              ok: true,
+              manifest: { bgm: [], sfx: [], voice: [], counts: { bgm: 0, sfx: 0, voice: 0, total: 0 } },
+            });
+            return;
+          }
+          const manifest = JSON.parse(fs.readFileSync(AUDIO_MANIFEST_PATH, 'utf8'));
+          sendJson(res, 200, { ok: true, manifest });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: err?.message || 'Gagal membaca manifest audio.' });
+        }
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/audio/play') {
+        const body = await readJsonBody(req);
+        const type = String(body.type || '').trim().toLowerCase();
+        if (!['voice', 'sfx', 'bgm'].includes(type)) {
+          sendJson(res, 400, { ok: false, error: 'Tipe audio harus voice, sfx, atau bgm.' });
+          return;
+        }
+        const payload = {
+          type,
+          id: String(body.id || ''),
+          url: String(body.url || ''),
+          text: String(body.text || ''),
+          title: String(body.title || ''),
+          voiceRole: String(body.voiceRole || ''),
+          mode: String(body.mode || ''),
+          volume: body.volume !== undefined ? Number(body.volume) : undefined,
+          timestamp: Date.now(),
+        };
+        broadcast('audio_trigger', payload);
+        sendJson(res, 200, { ok: true, trigger: payload });
         return;
       }
 

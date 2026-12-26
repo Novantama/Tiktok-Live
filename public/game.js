@@ -229,7 +229,128 @@ function playKendangPerang(delay = 0) {
   playTone(155, 58, 0.22, 'triangle', 0.26, delay + 0.4);
 }
 
+// ---------------------------------------------------------------------------
+// ElevenLabs Adaptive BGM, Auto-Ducking & Zero-Latency SFX Buffer Engine
+// ---------------------------------------------------------------------------
+let bgmVolume = 0.32;
+let bgmMode = 'auto'; // 'auto' | 'chill' | 'war' | 'mythic' | 'off'
+let activeBgmKey = null;
+let bgmDucked = false;
+let sfxPreloadStarted = false;
+const sfxBuffers = new Map();
+
+const BGM_URLS = {
+  chill: './assets/audio/bgm/bgm_keraton_chill.mp3',
+  war: './assets/audio/bgm/bgm_perang_sultan.mp3',
+  mythic: './assets/audio/bgm/bgm_gerhana_mythic.mp3',
+};
+
+const bgmTracks = {};
+Object.entries(BGM_URLS).forEach(([key, url]) => {
+  const el = new Audio(url);
+  el.loop = true;
+  el.preload = 'auto';
+  el.volume = 0;
+  bgmTracks[key] = el;
+});
+
+const SFX_MAP = {
+  spawn: './assets/audio/sfx/sfx_prajurit_spawn.mp3',
+  follow: './assets/audio/sfx/sfx_api_suci_follow.mp3',
+  crown: './assets/audio/sfx/sfx_fanfare_penobatan.mp3',
+  revenge: './assets/audio/sfx/sfx_kudeta_dendam.mp3',
+  duel: './assets/audio/sfx/sfx_duel_clash.mp3',
+  bomb: './assets/audio/sfx/sfx_meriam_cetbang.mp3',
+  shield: './assets/audio/sfx/sfx_perisai_mandala.mp3',
+  shield_crack: './assets/audio/sfx/sfx_perisai_retak.mp3',
+  lightning: './assets/audio/sfx/sfx_petir_gatotkaca.mp3',
+  meteor: './assets/audio/sfx/sfx_wahyu_meteor.mp3',
+  mythic: './assets/audio/sfx/sfx_gerhana_cakrawartin.mp3',
+  coin: './assets/audio/sfx/sfx_koin_gobog.mp3',
+  war_drum: './assets/audio/sfx/sfx_genderang_perang.mp3',
+  gong: './assets/audio/sfx/sfx_gong_agung.mp3',
+};
+
+function desiredBgmKey() {
+  if (bgmMode === 'off') return null;
+  if (bgmMode !== 'auto') return bgmMode;
+  if (typeof mythicEclipseTimer !== 'undefined' && mythicEclipseTimer > 0) return 'mythic';
+  if (typeof kingInvulnTimer !== 'undefined' && kingInvulnTimer > 12) return 'mythic';
+  if (typeof egoState !== 'undefined' && (egoState.suddenDeath || egoState.bountyRushActive)) return 'war';
+  if (typeof activeDuel !== 'undefined' && activeDuel) return 'war';
+  return 'chill';
+}
+
+function syncBgmVolume() {
+  const duckFactor = bgmDucked ? 0.28 : 1.0;
+  Object.entries(bgmTracks).forEach(([key, el]) => {
+    const target = key === activeBgmKey ? bgmVolume * duckFactor : 0;
+    el.volume = Math.max(0, Math.min(1, target));
+  });
+}
+
+function updateBgm() {
+  const next = desiredBgmKey();
+  if (next === activeBgmKey) {
+    syncBgmVolume();
+    return;
+  }
+  activeBgmKey = next;
+  Object.entries(bgmTracks).forEach(([key, el]) => {
+    if (key === activeBgmKey && bgmVolume > 0.01) {
+      el.play().catch(() => {});
+    } else if (key !== activeBgmKey && !el.paused) {
+      el.pause();
+    }
+  });
+  syncBgmVolume();
+}
+
+function setBgmDuck(ducked) {
+  bgmDucked = Boolean(ducked);
+  syncBgmVolume();
+}
+
+async function preloadElevenLabsSfx() {
+  if (sfxPreloadStarted) return;
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  sfxPreloadStarted = true;
+  await Promise.allSettled(
+    Object.entries(SFX_MAP).map(async ([key, url]) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const arr = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr);
+        sfxBuffers.set(key, decoded);
+      } catch {
+        // Fallback to procedural Gamelan synth seamlessly
+      }
+    })
+  );
+}
+
+function playSfxBuffer(kind) {
+  const ctx = ensureAudioContext();
+  const buf = sfxBuffers.get(kind);
+  if (!ctx || !buf || sfxVolume <= 0.01) return false;
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = ctx.createGain();
+    gain.gain.value = sfxVolume;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function playSfx(kind) {
+  if (playSfxBuffer(kind)) return;
   switch (kind) {
     case 'spawn':
       playGamelanNote(392.0, 0.32, 0.11, 0);
@@ -304,11 +425,15 @@ function playSfx(kind) {
 
 window.addEventListener('pointerdown', () => {
   ensureAudioContext();
+  preloadElevenLabsSfx();
+  updateBgm();
   audioUnlockBtn.classList.add('hidden');
 });
 
 audioUnlockBtn.addEventListener('click', () => {
   ensureAudioContext();
+  preloadElevenLabsSfx();
+  updateBgm();
   audioUnlockBtn.classList.add('hidden');
   drainTtsQueue();
 });
@@ -323,11 +448,16 @@ function showTtsPill(clip) {
   ttsProviderEl.textContent =
     clip.provider === 'elevenlabs'
       ? 'ElevenLabs'
-      : clip.provider === 'browser-fallback'
-        ? 'Suara Lokal'
-        : 'TTS ID';
+      : clip.provider === 'elevenlabs-template'
+        ? (clip.voiceRole || 'ElevenLabs')
+        : clip.provider === 'browser-fallback'
+          ? 'Suara Lokal'
+          : 'TTS ID';
   ttsTextEl.textContent = clip.text || '';
-  ttsPillEl.classList.toggle('elevenlabs', clip.provider === 'elevenlabs');
+  ttsPillEl.classList.toggle(
+    'elevenlabs',
+    clip.provider === 'elevenlabs' || clip.provider === 'elevenlabs-template'
+  );
   ttsPillEl.classList.add('speaking');
 }
 
@@ -372,6 +502,7 @@ function playBrowserSpeech(text) {
 async function drainTtsQueue() {
   if (ttsPlaying || ttsQueue.length === 0) return;
   ttsPlaying = true;
+  setBgmDuck(true);
   const clip = ttsQueue.shift();
   showTtsPill(clip);
 
@@ -399,6 +530,7 @@ async function drainTtsQueue() {
   } finally {
     ttsPlaying = false;
     if (ttsQueue.length === 0) {
+      setBgmDuck(false);
       setTimeout(() => {
         if (!ttsPlaying && ttsQueue.length === 0) hideTtsPill();
       }, 350);
@@ -2025,6 +2157,58 @@ function connectEventStream() {
   es.addEventListener('tts_clip', (e) => {
     try { enqueueTts(JSON.parse(e.data)); } catch {}
   });
+  es.addEventListener('audio_trigger', (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'bgm') {
+        if (msg.mode) {
+          bgmMode = msg.mode;
+          const sel = document.getElementById('bgm-mode');
+          if (sel) sel.value = bgmMode;
+        }
+        if (Number.isFinite(msg.volume)) {
+          bgmVolume = Math.max(0, Math.min(1, msg.volume));
+          const slider = document.getElementById('vol-bgm');
+          const lbl = document.getElementById('vol-bgm-val');
+          if (slider) slider.value = String(Math.round(bgmVolume * 100));
+          if (lbl) lbl.textContent = String(Math.round(bgmVolume * 100));
+        }
+        updateBgm();
+      } else if (msg.type === 'sfx') {
+        const key = String(msg.id || '').replace(/^sfx_/, '');
+        const aliasMap = {
+          gong_agung: 'gong',
+          fanfare_penobatan: 'crown',
+          meriam_cetbang: 'bomb',
+          perisai_mandala: 'shield',
+          perisai_retak: 'shield_crack',
+          petir_gatotkaca: 'lightning',
+          wahyu_meteor: 'meteor',
+          gerhana_cakrawartin: 'mythic',
+          kudeta_dendam: 'revenge',
+          duel_clash: 'duel',
+          koin_gobog: 'coin',
+          prajurit_spawn: 'spawn',
+          api_suci_follow: 'follow',
+          genderang_perang: 'war_drum',
+        };
+        const mapped = aliasMap[key] || key;
+        if (!playSfxBuffer(mapped) && msg.url) {
+          const a = new Audio(msg.url);
+          a.volume = sfxVolume;
+          a.play().catch(() => {});
+        }
+      } else if (msg.type === 'voice' && msg.url) {
+        enqueueTts({
+          clipUrl: msg.url,
+          provider: 'elevenlabs-template',
+          voiceRole: msg.voiceRole || 'ElevenLabs',
+          text: msg.text || msg.title || 'Sabda Nusantara',
+          priority: 'high',
+        });
+      }
+    } catch {}
+  });
   es.addEventListener('control', (e) => {
     try {
       const msg = JSON.parse(e.data);
@@ -2211,6 +2395,18 @@ function bindHostControls() {
     }
   });
 
+  document.getElementById('bgm-mode')?.addEventListener('change', (e) => {
+    ensureAudioContext();
+    bgmMode = e.target.value;
+    updateBgm();
+  });
+
+  document.getElementById('vol-bgm')?.addEventListener('input', (e) => {
+    bgmVolume = Number(e.target.value) / 100;
+    document.getElementById('vol-bgm-val').textContent = e.target.value;
+    updateBgm();
+  });
+
   document.getElementById('vol-tts').addEventListener('input', (e) => {
     ttsVolume = Number(e.target.value) / 100;
     document.getElementById('vol-tts-val').textContent = e.target.value;
@@ -2227,5 +2423,8 @@ function bindHostControls() {
   await initThreeScene();
   connectEventStream();
   updateHud();
+  preloadElevenLabsSfx();
+  setInterval(updateBgm, 1500);
+  if (isLiveMode) updateBgm();
   requestAnimationFrame(animate);
 })();

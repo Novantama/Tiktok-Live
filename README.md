@@ -24,9 +24,12 @@
   - **Blender 5.3 GLB (`blender/build_assets.py`):** Punden berundak candi 3 tingkat andesit & terakota, **Gapura Candi Bentar**, **Singgasana Garuda & Surya Majapahit 8 Penjuru**, **Songsong Payung Agung**, **Umbul-Umbul**, **Mahkota Jamang**, dan **4 Anglo Api Suci**.
   - **Prajurit & Maharaja:** Prajurit ber-**Udeng**, otomatis memakai **Mahkota Jamang**, **Jubah Batik Parang**, dan **Keris Pusaka Luk-5** saat naik tahta.
   - **Aset Visual UI & VFX Baru (`public/assets/ui/` & `public/assets/textures/`):** `frame_maharaja_gold.png`, `frame_mythic_cakrawartin.png`, `badge_bounty_keris.png`, `banner_coronation_scroll.png`, `aura_mandala_surya.png`, dan `wahyu_flare_vfx.png`.
-- **Audio Gamelan Pelog, Kendang Perang & Gong Agung + TTS ElevenLabs Smart Mode:**
-  - Efek suara sintetis Web Audio tanpa file MP3 tambahan.
-  - Mode `smart` (**Hemat Cerdas**): pengumuman Gift/Kudeta/Wahyu pakai **ElevenLabs (`eleven_flash_v2_5`)**, komentar biasa pakai **TTS Indonesia Gratis** + cache & auto-fallback.
+- **Audio Pack ElevenLabs (3 BGM + 14 SFX + 40 Template Suara Multi-Karakter) — 0 Kredit Saat LIVE:**
+  - **3 BGM Loop Dinamis (`public/assets/audio/bgm/`):** `bgm_keraton_chill.mp3`, `bgm_perang_sultan.mp3`, `bgm_gerhana_mythic.mp3` (otomatis berganti sesuai suasana & auto-ducking saat announcer berbicara).
+  - **14 SFX Sinematik (`public/assets/audio/sfx/`):** Gong Agung, Fanfare Penobatan, Meriam Cetbang, Perisai Mandala, Perisai Retak, Petir Gatotkaca, Wahyu Meteor, Gerhana Cakrawartin, Kudeta Dendam, Duel Clash, Koin Gobog, Prajurit Spawn, Api Suci Follow, & Genderang Perang (fallback ke Gamelan Pelog sintetis).
+  - **40 Template Suara Multi-Karakter (`public/assets/audio/voice/`):** 5 karakter suara (*Dalang Agung, Panglima Perang, Juru Hype, Ratu Srikandi, Dayang Usil*) di 8 kategori (`opening`, `provoke`, `coup`, `gift`, `duel`, `mode`, `fun`, `closing`) siap diputar 1-klik lewat **Soundboard** di `panel.html`.
+- **TTS ElevenLabs Smart Mode (`eleven_flash_v2_5`):**
+  - Mode `smart` (**Hemat Cerdas**): pengumuman dinamis Gift/Kudeta/Wahyu pakai **ElevenLabs**, komentar biasa pakai **TTS Indonesia Gratis** + cache & auto-fallback.
 
 ---
 

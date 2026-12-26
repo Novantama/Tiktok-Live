@@ -183,6 +183,30 @@
     </div>
 
     <section class="section-card">
+      <h3>🎵 BGM Dinamis &amp; Soundboard ElevenLabs (<span id="sb-count">0</span> Klip — 0 Kredit Saat LIVE)</h3>
+      <div class="inline-row" style="flex-wrap: wrap; margin-bottom: 10px;">
+        <button class="btn btn-gold" type="button" data-bgm="auto" style="flex: 0 0 auto;">Auto Dinamis</button>
+        <button class="btn" type="button" data-bgm="chill" style="flex: 0 0 auto;">🌙 Keraton Chill</button>
+        <button class="btn" type="button" data-bgm="war" style="flex: 0 0 auto;">⚔️ Perang Sultan</button>
+        <button class="btn" type="button" data-bgm="mythic" style="flex: 0 0 auto;">🌟 Gerhana Mythic</button>
+        <button class="btn btn-danger" type="button" data-bgm="off" style="flex: 0 0 auto;">🔇 Matikan BGM</button>
+      </div>
+      <div class="inline-row" style="margin-bottom: 10px; flex-wrap: wrap;">
+        <div class="field" style="margin: 0; min-width: 180px;">
+          <label for="sb-bgm-vol">Volume BGM di Layar LIVE (<span id="sb-bgm-vol-val">32</span>%)</label>
+          <input id="sb-bgm-vol" type="range" min="0" max="100" value="32" />
+        </div>
+        <label class="checkbox-row" style="margin: 0; flex: 0 0 auto;">
+          <input id="sb-local-preview" type="checkbox" checked />
+          <span>Dengar pratinjau di browser ini</span>
+        </label>
+      </div>
+      <div id="sb-tabs" class="inline-row" style="flex-wrap: wrap; gap: 6px; margin-bottom: 10px;"></div>
+      <div id="sb-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto;"></div>
+      <div id="sb-msg" class="feedback-msg"></div>
+    </section>
+
+    <section class="section-card">
       <h3>📋 Catatan Cepat TikTok LIVE Studio</h3>
       <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-text-muted); line-height: 1.65;">
         <li><strong>Tanpa TikFinity!</strong> Cukup jalankan <code>mulai.bat</code>, lalu masukkan <code>@username</code> TikTok kamu di panel ini.</li>
@@ -509,6 +533,135 @@
       refreshStatus();
     });
 
+    // ------------------------------------------------------------------
+    // Soundboard & Adaptive BGM Deck (ElevenLabs Pre-generated Pack)
+    // ------------------------------------------------------------------
+    let sbManifest = { bgm: [], sfx: [], voice: [] };
+    let sbFilter = 'all';
+    const SB_CATS = [
+      ['all', 'Semua'],
+      ['opening', 'Opening'],
+      ['provoke', 'Provokasi'],
+      ['coup', 'Kudeta'],
+      ['gift', 'Gift'],
+      ['duel', 'Duel'],
+      ['mode', 'Mode'],
+      ['fun', 'Lucu'],
+      ['closing', 'Penutup'],
+      ['sfx', 'SFX'],
+    ];
+
+    function renderSoundboardTabs() {
+      const tabsEl = document.getElementById('sb-tabs');
+      if (!tabsEl) return;
+      tabsEl.innerHTML = '';
+      SB_CATS.forEach(([key, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn ${sbFilter === key ? 'btn-gold' : ''}`.trim();
+        b.style.flex = '0 0 auto';
+        b.style.padding = '6px 10px';
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          sbFilter = key;
+          renderSoundboardTabs();
+          renderSoundboardGrid();
+        });
+        tabsEl.appendChild(b);
+      });
+    }
+
+    function renderSoundboardGrid() {
+      const grid = document.getElementById('sb-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      const items = [];
+      (sbManifest.voice || []).forEach((v) => {
+        if (sbFilter === 'all' || sbFilter === v.category) {
+          items.push({ ...v, kind: 'voice' });
+        }
+      });
+      (sbManifest.sfx || []).forEach((s) => {
+        if (sbFilter === 'all' || sbFilter === 'sfx') {
+          items.push({ ...s, kind: 'sfx', voiceRole: 'SFX ElevenLabs' });
+        }
+      });
+      items.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.style.flexDirection = 'column';
+        btn.style.alignItems = 'flex-start';
+        btn.style.textAlign = 'left';
+        btn.style.padding = '8px 10px';
+        btn.style.gap = '3px';
+        btn.title = item.text || item.prompt || item.title;
+        const top = document.createElement('span');
+        top.style.fontWeight = '800';
+        top.textContent = `${item.icon || '🔊'} ${item.title}`;
+        const sub = document.createElement('span');
+        sub.style.fontSize = '11px';
+        sub.style.color = 'var(--color-text-muted)';
+        sub.textContent = item.voiceRole || item.category || '';
+        btn.append(top, sub);
+        btn.addEventListener('click', async () => {
+          await fetch('/api/audio/play', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: item.kind,
+              id: item.id,
+              url: item.url,
+              text: item.text || '',
+              title: item.title,
+              voiceRole: item.voiceRole || '',
+            }),
+          });
+          setFeedback('sb-msg', `Diputar di LIVE: ${item.title}`, 'ok');
+          if (document.getElementById('sb-local-preview')?.checked && item.url) {
+            const a = new Audio(item.url);
+            a.play().catch(() => {});
+          }
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    async function loadSoundboard() {
+      try {
+        const res = await fetch('/api/audio/manifest');
+        if (!res.ok) return;
+        const data = await res.json();
+        sbManifest = data.manifest || { bgm: [], sfx: [], voice: [] };
+        const count = (sbManifest.bgm?.length || 0) + (sbManifest.sfx?.length || 0) + (sbManifest.voice?.length || 0);
+        document.getElementById('sb-count').textContent = String(count);
+        renderSoundboardTabs();
+        renderSoundboardGrid();
+      } catch {}
+    }
+
+    document.querySelectorAll('[data-bgm]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mode = btn.dataset.bgm;
+        await fetch('/api/audio/play', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'bgm', mode }),
+        });
+        setFeedback('sb-msg', `Mode BGM diubah ke: ${mode}`, 'ok');
+      });
+    });
+
+    document.getElementById('sb-bgm-vol')?.addEventListener('input', async (e) => {
+      const pct = Number(e.target.value);
+      document.getElementById('sb-bgm-vol-val').textContent = String(pct);
+      await fetch('/api/audio/play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'bgm', volume: pct / 100 }),
+      });
+    });
+
     const es = new EventSource('/api/stream');
     es.addEventListener('status', (e) => {
       try { renderStatus(JSON.parse(e.data)); } catch {}
@@ -517,6 +670,7 @@
       try { renderEgo(JSON.parse(e.data)); } catch {}
     });
     refreshStatus();
+    loadSoundboard();
   </script>
 </body>
 </html>

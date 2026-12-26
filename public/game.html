@@ -267,7 +267,21 @@
     </section>
 
     <section class="section-card">
-      <h3>Volume Audio Lokal</h3>
+      <h3>🎵 BGM &amp; Volume Audio Lokal</h3>
+      <div class="field">
+        <label for="bgm-mode">Mode Musik Latar (BGM ElevenLabs)</label>
+        <select id="bgm-mode">
+          <option value="auto">Auto Dinamis (Chill → Perang → Mythic)</option>
+          <option value="chill">🌙 Keraton Malam (Chill)</option>
+          <option value="war">⚔️ Perang Sultan (Battle)</option>
+          <option value="mythic">🌟 Gerhana Cakrawartin (Mythic)</option>
+          <option value="off">🔇 Matikan BGM</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="vol-bgm">Volume BGM (<span id="vol-bgm-val">32</span>%)</label>
+        <input id="vol-bgm" type="range" min="0" max="100" value="32" />
+      </div>
       <div class="field">
         <label for="vol-tts">Suara TTS (<span id="vol-tts-val">100</span>%)</label>
         <input id="vol-tts" type="range" min="0" max="100" value="100" />
