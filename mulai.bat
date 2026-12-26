@@ -1,10 +1,8 @@
 @echo off
-title Server Game TikTok LIVE - Tahta Sultan 3D
+title Warkop Chaos 3D - TikTok LIVE
 cd /d "%~dp0"
-if not exist "node_modules\tiktok-live-connector" (
-  echo Memasang komponen konektor TikTok LIVE...
-  call npm install
-)
-echo Menyalakan Server Tahta Sultan 3D...
+echo Menjalankan server Warkop Chaos 3D di http://localhost:3430 ...
+start "" "http://localhost:3430/panel"
+start "" "http://localhost:3430/game.html"
 node server.mjs
 pause

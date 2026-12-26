@@ -1,12 +1,14 @@
 {
-  "name": "tahta-sultan-tiktok-live",
+  "name": "warkop-chaos-3d",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Game interaktif 3D Rebutan Tahta Sultan untuk TikTok LIVE dengan integrasi TikFinity dan TTS ElevenLabs",
+  "description": "Game interaktif 3D Warkop Chaos untuk TikTok LIVE dengan komentar aktif, komedi kultur warkop, Blender + Three.js, dan ElevenLabs",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/server.test.mjs"
+    "test": "node --test test/server.test.mjs",
+    "build:models": "blender --background --factory-startup --python blender/build_warkop_assets.py",
+    "build:audio": "node scripts/generate_warkop_audio.mjs"
   },
   "engines": {
     "node": ">=22"

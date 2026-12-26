@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Singgasana Nusantara 3D — Perang Sultan TikTok LIVE</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Warkop Chaos 3D — TikTok LIVE</title>
+  <link rel="stylesheet" href="/styles.css" />
   <script type="importmap">
     {
       "imports": {
@@ -15,307 +15,59 @@
   </script>
 </head>
 <body class="game-body">
-  <button id="audio-unlock-btn" class="audio-unlock-btn hidden" type="button">
-    🔊 Klik untuk Aktifkan Suara
-  </button>
+  <div class="viewport-bg">
+    <main class="stage" id="stage" aria-label="Warkop Chaos 3D Arena">
+      <canvas id="game-canvas"></canvas>
 
-  <button id="host-toggle-btn" class="host-toggle-btn" type="button" popovertarget="host-drawer">
-    🛠️ Host &amp; Tes
-  </button>
+      <!-- World-space projected micro labels & speech bubbles -->
+      <div id="world-overlay" class="world-overlay" aria-live="polite"></div>
 
-  <main class="stage" aria-label="Arena 3D Singgasana Nusantara Agung">
-    <canvas id="arena-canvas"></canvas>
-    <canvas id="fallback-canvas"></canvas>
-
-    <div id="tiktok-safezone-guide" class="tiktok-safezone-guide" aria-hidden="true">
-      <div class="sz-box sz-top">UI BAWAAN TIKTOK (Profil Host • Penonton • Tutup)</div>
-      <div class="sz-box sz-chat">AREA CHAT KOMENTAR TIKTOK</div>
-      <div class="sz-box sz-actions">GIFT &amp; SHARE</div>
-    </div>
-
-    <div class="hud-layer">
-      <header id="throne-header" class="throne-header">
-        <div class="throne-top-row">
-          <div class="throne-identity">
-            <div id="ruler-portrait-wrap" class="royal-portrait-wrap">
-              <div class="royal-portrait-inner">
-                <img
-                  id="ruler-avatar-img"
-                  class="ruler-avatar-img hidden"
-                  src=""
-                  alt="Foto Maharaja"
-                  referrerpolicy="no-referrer"
-                />
-                <span id="ruler-avatar-initial" class="ruler-avatar-initial">👑</span>
-              </div>
-              <img
-                id="ruler-frame-img"
-                class="royal-frame-overlay"
-                src="./assets/ui/frame_maharaja_gold.png"
-                alt="Bingkai Maharaja"
-                onerror="this.style.display='none'"
-              />
-            </div>
-            <div class="throne-text">
-              <div class="throne-label-row">
-                <span id="royal-title-pill" class="royal-title-pill">TAHTA LOWONG</span>
-                <span id="bounty-pill" class="bounty-pill hidden">💀 +150</span>
-              </div>
-              <span id="ruler-name" class="throne-ruler username empty">TAHTA LOWONG — KOMEN REBUT!</span>
-              <span id="next-tier-pill" class="next-tier-pill">💬 Komen untuk serbu Singgasana</span>
-            </div>
-          </div>
-          <div class="throne-stats">
-            <span id="reign-timer" class="stat-pill">⏱️ 00:00</span>
-            <span id="shield-pill" class="stat-pill shield-pill">🛡️ 0</span>
-          </div>
+      <!-- Minimal top HUD bar (1 slim translucent pill) -->
+      <header class="hud-top">
+        <div class="hud-pill" id="hud-pill">
+          <span class="pill-item"><span class="ico">Rp</span> <b id="hud-omzet">0</b></span>
+          <span class="pill-sep">•</span>
+          <span class="pill-item">🪑 <b id="hud-seated">0</b>/<span id="hud-cap">14</span></span>
+          <span class="pill-sep">•</span>
+          <span class="pill-status" id="hud-status">
+            <span class="dot offline" id="status-dot"></span>
+            <span id="status-label">Offline</span>
+          </span>
         </div>
-
-        <div class="stamina-track" aria-label="Ketahanan tahta">
-          <div id="stamina-fill" class="stamina-fill" style="width: 100%"></div>
-        </div>
-
-        <div class="ticker-deck" id="ticker-deck" aria-label="Papan Peringkat & Prasasti">
-          <div class="leaderboard-strip ticker-pane active-pane" id="leaderboard-strip" aria-label="Top 3 Sultan">
-            <div class="lb-chip rank-1"><span class="lb-rank">#1</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-            <div class="lb-chip"><span class="lb-rank">#2</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-            <div class="lb-chip"><span class="lb-rank">#3</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
-          </div>
-
-          <div class="hof-strip ticker-pane" id="hof-strip" aria-label="Prasasti Agung Sesi Ini">
-            <div class="hof-pill">
-              <span class="hof-ico">💎</span>
-              <span id="hof-spender" class="hof-val username">—</span>
-            </div>
-            <div class="hof-pill">
-              <span class="hof-ico">⏳</span>
-              <span id="hof-reign" class="hof-val username">—</span>
-            </div>
-            <div class="hof-pill">
-              <span class="hof-ico">⚔️</span>
-              <span id="hof-slayer" class="hof-val username">—</span>
-            </div>
-          </div>
+        <div class="hud-like-bar" title="Semangat Mas Warkop">
+          <div class="hud-like-fill" id="like-fill"></div>
         </div>
       </header>
 
-      <div id="sabda-ticker" class="sabda-ticker idle">
-        <span id="sabda-badge" class="sabda-badge">📜 SABDA</span>
-        <span id="sabda-text" class="sabda-text username"></span>
+      <!-- Subtle floating event toast (auto-hides in 3s) -->
+      <div class="toast-slot">
+        <div class="toast hidden" id="toast"></div>
       </div>
 
-      <div id="duel-war-banner" class="duel-war-banner" aria-live="polite">
-        <div class="duel-header">
-          <span class="duel-tag">🔥 PERANG SULTAN</span>
-          <span id="duel-timer" class="duel-timer">15s</span>
+      <!-- Contextual random event action prompt (only visible during active event) -->
+      <div class="event-prompt hidden" id="event-prompt"></div>
+
+      <!-- Minimal bottom strip -->
+      <footer class="hud-bottom">
+        <div class="cmd-strip">
+          Komen: <b>kopi</b> • <b>indomie</b> • <b>ngaku</b> • <b>wifi</b> • <b>mabar</b> • <b>catur</b> • <b>pus</b> • <b>utang</b>
         </div>
-        <div class="duel-fighters">
-          <span id="duel-left-name" class="duel-name left username">@Maharaja</span>
-          <img
-            class="duel-emblem"
-            src="./assets/ui/badge_bounty_keris.png"
-            alt="Emblem Duel Keris"
-            onerror="this.style.display='none'"
-          />
-          <span id="duel-right-name" class="duel-name right username">@Penantang</span>
+        <div class="gift-strip">
+          <span class="gift-chip">🌹 +Piring</span>
+          <span class="gift-chip">🤝 Tebus</span>
+          <span class="gift-chip">🌶️ Rawit</span>
+          <span class="gift-chip">🩴 Razia</span>
+          <span class="gift-chip">🦁 Borong</span>
         </div>
-        <div class="duel-bar-track">
-          <div id="duel-bar-left" class="duel-bar-left" style="width: 50%"></div>
-          <div id="duel-bar-right" class="duel-bar-right" style="width: 50%"></div>
-        </div>
-        <div class="duel-scores">
-          <span id="duel-left-score">0⚡</span>
-          <span id="duel-right-score">0⚡</span>
-        </div>
-      </div>
+      </footer>
 
-      <div id="mode-badges-row" class="mode-badges-row">
-        <span id="badge-sudden-death" class="live-mode-chip danger hidden">⚡ PERANG CEPAT 2X</span>
-        <span id="badge-bounty-rush" class="live-mode-chip gold hidden">💀 SAYEMBARA 2X</span>
-        <span id="combo-pill" class="live-mode-chip combo hidden">🔥 COMBO x2</span>
-      </div>
+      <!-- Discrete audio unlock button (vanishes once clicked) -->
+      <button type="button" class="audio-unlock" id="audio-unlock" title="Aktifkan Audio Warkop">
+        🔊 Nyalakan Suara
+      </button>
+    </main>
+  </div>
 
-      <div class="safe-zone-mid">
-        <div id="feed-toast-stack" class="feed-toast-stack" aria-live="polite"></div>
-
-        <section class="gift-dock" aria-label="Menu Pusaka Gift">
-          <div class="gift-dock-head">
-            <span class="dock-label">PUSAKA</span>
-            <span id="challenger-count" class="dock-count">0⚔️</span>
-          </div>
-          <ul class="gift-dock-list">
-            <li class="gift-dock-item">
-              <span class="dock-ico">🌹</span>
-              <span class="dock-meta"><strong>Mawar</strong><em>Bom</em></span>
-            </li>
-            <li class="gift-dock-item">
-              <span class="dock-ico">🫰</span>
-              <span class="dock-meta"><strong>Jari Hati</strong><em>Tameng</em></span>
-            </li>
-            <li class="gift-dock-item tier-3">
-              <img class="dock-img" src="./assets/ui/icon_pusaka_petir.png" alt="Petir" onerror="this.style.display='none'" />
-              <span class="dock-meta"><strong>Donat</strong><em>Petir</em></span>
-            </li>
-            <li class="gift-dock-item tier-4">
-              <img class="dock-img" src="./assets/ui/icon_pusaka_meteor.png" alt="Meteor" onerror="this.style.display='none'" />
-              <span class="dock-meta"><strong>100+</strong><em>Meteor</em></span>
-            </li>
-            <li class="gift-dock-item tier-5">
-              <img class="dock-img" src="./assets/ui/badge_bounty_keris.png" alt="Gerhana" onerror="this.style.display='none'" />
-              <span class="dock-meta"><strong>500+</strong><em>Gerhana</em></span>
-            </li>
-          </ul>
-        </section>
-      </div>
-
-      <div id="tts-pill" class="tts-pill" role="status" aria-live="polite">
-        <span class="tts-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span id="tts-provider" class="tts-provider">TTS</span>
-        <span id="tts-text" class="tts-text username">Menunggu interaksi...</span>
-      </div>
-
-      <div class="live-footer-wrap">
-        <div class="live-footer-hint">💬 Komen = Serbu &amp; Sabda Raja &nbsp;•&nbsp; ❤️ Tap = Lari Cepat</div>
-        <div class="live-footer-disclaimer">
-          Game hiburan interaktif LIVE • Tidak menjanjikan hadiah uang/barang fisik
-        </div>
-      </div>
-    </div>
-
-    <div id="alert-banner" class="alert-banner" role="alert" aria-live="assertive">
-      <div id="alert-kicker" class="alert-kicker">KUDETA TAHTA!</div>
-      <div id="alert-title" class="alert-title username">Sultan Baru</div>
-      <div id="alert-sub" class="alert-sub">Menguasai Singgasana Emas</div>
-    </div>
-  </main>
-
-  <aside id="host-drawer" class="host-drawer" popover="auto" aria-label="Panel Host dan Tes">
-    <div class="drawer-header">
-      <h2>🛠️ Host &amp; Tes Cepat</h2>
-      <button class="btn" type="button" popovertarget="host-drawer" popovertargetaction="hide">Tutup</button>
-    </div>
-
-    <div class="status-row">
-      <span id="status-tiktok" class="badge warn">LIVE: Belum dihubungkan</span>
-      <span id="status-tts" class="badge warn">TTS: Memuat...</span>
-    </div>
-
-    <section class="section-card">
-      <h3>📡 Koneksi TikTok LIVE (Langsung)</h3>
-      <div class="inline-row" style="margin-bottom: 8px;">
-        <input id="tk-username" type="text" placeholder="@username TikTok" style="flex: 2;" />
-        <button id="btn-tk-connect" class="btn btn-gold" type="button" style="flex: 0 0 auto;">🔗 Sambung</button>
-        <button id="btn-tk-disconnect" class="btn btn-danger" type="button" style="flex: 0 0 auto;">⏹️</button>
-      </div>
-      <div id="tk-feedback" class="feedback-msg"></div>
-    </section>
-
-    <section class="section-card">
-      <h3>🔥 Pemicu Perang Ego (LIVE Boost)</h3>
-      <div class="sim-grid">
-        <button id="btn-sudden-death" class="btn btn-danger" type="button">⚡ Perang Cepat: OFF</button>
-        <button id="btn-bounty-rush" class="btn btn-gold" type="button">💀 Sayembara 2x (30s)</button>
-        <button id="btn-provoke-tts" class="btn" type="button">📢 Provokasi TTS</button>
-        <button id="btn-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang (18d)</button>
-        <button id="btn-live-sim" class="btn btn-gold" type="button">🎬 Simulasi LIVE: OFF</button>
-        <button id="btn-safezone-toggle" class="btn" type="button">📐 Cek Safe-Zone TikTok</button>
-      </div>
-    </section>
-
-    <section class="section-card">
-      <h3>Simulasi Event (Tes Sebelum LIVE)</h3>
-      <div class="inline-row" style="margin-bottom: 8px;">
-        <input id="sim-user" type="text" placeholder="Username (opsional)" value="" />
-        <input id="sim-comment" type="text" placeholder="Komentar / Sabda tes" value="Serbu Candi, rebut Singgasana!" />
-      </div>
-      <div class="sim-grid">
-        <button class="btn" type="button" data-sim="chat">💬 Serbu / Sabda</button>
-        <button class="btn" type="button" data-sim="like">❤️ Langkah Angin</button>
-        <button class="btn" type="button" data-sim="follow">➕ Api Suci (Follow)</button>
-        <button class="btn" type="button" data-sim="rose">🌹 Mawar (Cetbang)</button>
-        <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Mandala)</button>
-        <button class="btn" type="button" data-sim="donut">🍩 Donat (Gatotkaca)</button>
-        <button class="btn btn-gold" type="button" data-sim="crown">👑 Mahkota (Meteor)</button>
-        <button class="btn btn-gold" type="button" data-sim="sultan">🦁 Singa (Gerhana Dewa)</button>
-        <button class="btn btn-danger" type="button" data-sim="reset" style="grid-column: span 2;">🔄 Reset Tahta Ronde</button>
-      </div>
-    </section>
-
-    <section class="section-card">
-      <h3>Pengaturan TTS ElevenLabs</h3>
-      <div class="field">
-        <label for="cfg-mode">Mode Suara (Hemat Kuota)</label>
-        <select id="cfg-mode">
-          <option value="smart">Hemat Cerdas (Gift=ElevenLabs, Komen=Gratis)</option>
-          <option value="elevenlabs">Full ElevenLabs (Semua dibaca ElevenLabs)</option>
-          <option value="free">Full Gratis (TTS Indonesia tanpa kuota)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="cfg-apikey">API Key ElevenLabs</label>
-        <input id="cfg-apikey" type="password" placeholder="Kosongkan jika tidak ingin mengubah" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label for="cfg-model">Model ElevenLabs</label>
-        <select id="cfg-model">
-          <option value="eleven_flash_v2_5">Flash v2.5 (Cepat &amp; Hemat 50%)</option>
-          <option value="eleven_multilingual_v2">Multilingual v2 (Paling Ekspresif)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="cfg-voice">Voice ID</label>
-        <div class="inline-row">
-          <select id="cfg-voice-preset">
-            <option value="JBFqnCBsd6RMkjVDRZzb">George (Tegas / Host)</option>
-            <option value="pNInz6obpgDQGcFmaJgB">Adam (Bariton / Sultan)</option>
-            <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Ceria)</option>
-            <option value="Xb7hH8MSUJpSbSDYk0k2">Alice (Jernih)</option>
-          </select>
-          <button id="btn-fetch-voices" class="btn" type="button" style="flex: 0 0 auto;">Ambil Voice</button>
-        </div>
-        <input id="cfg-voice-id" type="text" placeholder="Custom Voice ID" value="JBFqnCBsd6RMkjVDRZzb" />
-      </div>
-      <label class="checkbox-row">
-        <input id="cfg-read-chat" type="checkbox" checked />
-        <span>Baca komentar penonton</span>
-      </label>
-      <div class="inline-row">
-        <button id="btn-save-tts" class="btn btn-gold" type="button">💾 Simpan</button>
-        <button id="btn-test-tts" class="btn" type="button">🔊 Tes Suara</button>
-      </div>
-      <div id="cfg-feedback" class="feedback-msg"></div>
-    </section>
-
-    <section class="section-card">
-      <h3>🎵 BGM &amp; Volume Audio Lokal</h3>
-      <div class="field">
-        <label for="bgm-mode">Mode Musik Latar (BGM ElevenLabs)</label>
-        <select id="bgm-mode">
-          <option value="auto">Auto Dinamis (Chill → Perang → Mythic)</option>
-          <option value="chill">🌙 Keraton Malam (Chill)</option>
-          <option value="war">⚔️ Perang Sultan (Battle)</option>
-          <option value="mythic">🌟 Gerhana Cakrawartin (Mythic)</option>
-          <option value="off">🔇 Matikan BGM</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="vol-bgm">Volume BGM (<span id="vol-bgm-val">32</span>%)</label>
-        <input id="vol-bgm" type="range" min="0" max="100" value="32" />
-      </div>
-      <div class="field">
-        <label for="vol-tts">Suara TTS (<span id="vol-tts-val">100</span>%)</label>
-        <input id="vol-tts" type="range" min="0" max="100" value="100" />
-      </div>
-      <div class="field">
-        <label for="vol-sfx">Efek Suara Game (<span id="vol-sfx-val">65</span>%)</label>
-        <input id="vol-sfx" type="range" min="0" max="100" value="65" />
-      </div>
-      <a class="btn" href="./panel.html" target="_blank" rel="noopener" style="width: 100%; text-decoration: none;">
-        📊 Buka Panel Host Terpisah
-      </a>
-    </section>
-  </aside>
-
-  <script type="module" src="./game.js"></script>
+  <script type="module" src="/game.js"></script>
 </body>
 </html>

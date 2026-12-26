@@ -1,444 +1,155 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { UserOfflineError } from 'tiktok-live-connector';
-import {
-  classifyGift,
-  normalizeIncomingEvent,
-  sanitizeSpeechText,
-} from '../lib/gift-rules.mjs';
-import {
-  computeBountyPoints,
-  createEgoEngine,
-  resolvePrestigeTier,
-} from '../lib/ego-engine.mjs';
-import { normalizeTikTokUsername } from '../lib/tiktok-live-client.mjs';
-import { maskApiKey } from '../lib/tts-service.mjs';
+import fs from 'node:fs';
+import { parseCommentCommand, classifyGift, sanitizeSpeechText, resetGiftRotation } from '../lib/warkop-rules.mjs';
+import { createWarkopEngine } from '../lib/warkop-engine.mjs';
 import { createAppServer } from '../server.mjs';
 
-test('sanitizeSpeechText removes URLs, repeated chars, and truncates cleanly', () => {
-  const dirty = 'Halo https://example.com aaaaaaaa!!!!!! 😂😂 cek ombak';
-  const cleaned = sanitizeSpeechText(dirty, 80);
-  assert.equal(cleaned.includes('http'), false);
-  assert.equal(cleaned.includes('aaaa'), false);
-  assert.equal(cleaned.includes('!!!'), false);
-  assert.ok(cleaned.includes('Halo'));
+function tempRecordsPath(name) {
+  return path.join(os.tmpdir(), `warkop-test-${name}-${Date.now()}.json`);
+}
+
+test('parseCommentCommand detects menu, comedy, and counter commands accurately', () => {
+  assert.equal(parseCommentCommand('bang kopi hitam satu').command, 'kopi');
+  assert.equal(parseCommentCommand('indomie telor pedas').command, 'indomie');
+  assert.equal(parseCommentCommand('es teh manis').command, 'esteh');
+  assert.equal(parseCommentCommand('gorengan bakwan').command, 'gorengan');
+  assert.equal(parseCommentCommand('utang dulu bang').command, 'utang');
+  assert.equal(parseCommentCommand('ngaku makan 1').command, 'ngaku');
+  assert.equal(parseCommentCommand('wifi lemot banget').command, 'wifi');
+  assert.equal(parseCommentCommand('mabar lag woy').command, 'mabar');
+  assert.equal(parseCommentCommand('ayo catur skak').command, 'catur');
+  assert.equal(parseCommentCommand('pus sini gemoy').command, 'pus');
+  assert.equal(parseCommentCommand('hus sana kucing').command, 'hus');
+  assert.equal(parseCommentCommand('curhat aku galau').command, 'curhat');
+  assert.equal(parseCommentCommand('bayar parkir').command, 'bayar');
+  assert.equal(parseCommentCommand('maaf mas belum ada').command, 'maaf');
+  assert.equal(parseCommentCommand('halo semuanya salam kenal').command, 'chat');
 });
 
-test('classifyGift matches specific named gifts, coin fallbacks, and Mythic Tier 5', () => {
-  assert.equal(classifyGift({ giftName: 'Mawar', diamondCount: 1 }).actionId, 'bom_kudeta');
-  assert.equal(classifyGift({ giftName: 'Rose', diamondCount: 1 }).actionId, 'bom_kudeta');
-  assert.equal(classifyGift({ giftName: 'Jari Hati', diamondCount: 5 }).actionId, 'tameng_jetpack');
-  assert.equal(classifyGift({ giftName: 'Kopi', diamondCount: 1 }).actionId, 'tameng_jetpack');
-  assert.equal(classifyGift({ giftName: 'Donat', diamondCount: 30 }).actionId, 'titan_petir');
-
-  const singa = classifyGift({ giftName: 'Singa', diamondCount: 29999 });
-  assert.equal(singa.actionId, 'meteor_sultan');
-  assert.equal(singa.egoTier, 5);
-  assert.equal(singa.isMythicSultan, true);
-  assert.equal(singa.spectacleId, 'cakrawartin_eclipse');
-
-  const mahkota = classifyGift({ giftName: 'Mahkota', diamondCount: 150 });
-  assert.equal(mahkota.actionId, 'meteor_sultan');
-  assert.equal(mahkota.egoTier, 4);
-  assert.equal(mahkota.isMythicSultan, false);
-
-  // Fallbacks by coin total when gift name is unknown
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 1 }).actionId, 'bom_kudeta');
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 10 }).actionId, 'tameng_jetpack');
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 50 }).actionId, 'titan_petir');
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 250 }).actionId, 'meteor_sultan');
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 25, repeatCount: 2 }).actionId, 'titan_petir');
-  assert.equal(classifyGift({ giftName: 'Stiker Misteri', diamondCount: 600 }).isMythicSultan, true);
+test('sanitizeSpeechText strips URLs and control chars', () => {
+  const out = sanitizeSpeechText('Halo https://spam.example.com bosku \u0007 mantap');
+  assert.equal(out.includes('https://'), false);
+  assert.ok(out.includes('Halo'));
+  assert.ok(out.includes('bosku'));
 });
 
-test('ego-engine resolves 7 prestige tiers, calculates bounty, and persists Hall of Fame', () => {
-  assert.equal(resolvePrestigeTier(0, 0).id, 'senopati');
-  assert.equal(resolvePrestigeTier(50, 0).id, 'adipati');
-  assert.equal(resolvePrestigeTier(0, 500).id, 'cakrawartin');
-  assert.equal(resolvePrestigeTier(250, 0).id, 'dewa_abadi');
-
-  const normalBounty = computeBountyPoints({ reignSeconds: 60, kingShields: 2, coupStreak: 1, bountyRush: false });
-  const rushBounty = computeBountyPoints({ reignSeconds: 60, kingShields: 2, coupStreak: 1, bountyRush: true });
-  assert.equal(rushBounty, normalBounty * 2);
-
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ego-test-'));
-  const hofFile = path.join(tmpDir, 'hof.json');
-  try {
-    const engine = createEgoEngine({ storagePath: hofFile });
-    engine.recordGift({ uniqueId: 'sultan_a', nickname: 'Sultan A' }, 120);
-    engine.recordCoup({ uniqueId: 'algojo_b', nickname: 'Algojo B' });
-    engine.recordCoup({ uniqueId: 'algojo_b', nickname: 'Algojo B' });
-    engine.recordReign({ uniqueId: 'raja_c', nickname: 'Raja C' }, 95);
-
-    const st = engine.getPublicState();
-    assert.equal(st.topSpender.uniqueId, 'sultan_a');
-    assert.equal(st.topSpender.totalCoins, 120);
-    assert.equal(st.topSlayer.uniqueId, 'algojo_b');
-    assert.equal(st.topSlayer.coups, 2);
-    assert.equal(st.longestReign.uniqueId, 'raja_c');
-    assert.equal(st.longestReign.bestReign, 95);
-
-    // Reload from disk to confirm persistence
-    const reloaded = createEgoEngine({ storagePath: hofFile }).getPublicState();
-    assert.equal(reloaded.topSpender.uniqueId, 'sultan_a');
-    assert.equal(reloaded.longestReign.bestReign, 95);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+test('classifyGift routes interactive dishwasher, mischievous, and sultan tiers', () => {
+  resetGiftRotation();
+  assert.equal(classifyGift('Rose', 1, 1, { hasDishwasher: false }).action, 'vip_order');
+  assert.equal(classifyGift('Rose', 1, 1, { hasDishwasher: true }).action, 'tambah_piring');
+  assert.equal(classifyGift('Finger Heart', 5, 1, { hasDishwasher: true }).action, 'tebus_cuci_piring');
+  assert.equal(classifyGift('Donat', 30, 1).action, 'cabai_rawit');
+  assert.equal(classifyGift('Corgi', 60, 1).action, 'kucing_oren_attack');
+  assert.equal(classifyGift('Sandal', 150, 1).action, 'emak_razia');
+  assert.equal(classifyGift('Tahu Bulat', 299, 1).action, 'sound_horeg');
+  assert.equal(classifyGift('Singa', 1500, 1).action, 'borong_sultan');
 });
 
-test('normalizeIncomingEvent suppresses interim TikFinity gift streaks', () => {
-  const interim = normalizeIncomingEvent({
-    event: 'gift',
-    data: {
-      uniqueId: 'rina22',
-      nickname: 'Rina',
-      giftName: 'Mawar',
-      diamondCount: 1,
-      repeatCount: 3,
-      giftType: 1,
-      repeatEnd: false,
-    },
-  });
-  assert.equal(interim.isStreakInterim, true);
-  assert.equal(interim.tts, null);
+test('engine handles utang chase -> Kucing Oren cashier -> dishwasher -> tambah/tebus piring', () => {
+  const recPath = tempRecordsPath('utang');
+  const engine = createWarkopEngine({ recordsPath: recPath, timersEnabled: false });
 
-  const finalEvt = normalizeIncomingEvent({
-    event: 'gift',
-    data: {
-      uniqueId: 'rina22',
-      nickname: 'Rina',
-      giftName: 'Mawar',
-      diamondCount: 1,
-      repeatCount: 5,
-      giftType: 1,
-      repeatEnd: true,
-    },
-  });
-  assert.equal(finalEvt.isStreakInterim, false);
-  assert.equal(finalEvt.gift.totalCoins, 5);
-  assert.equal(finalEvt.gift.actionId, 'tameng_jetpack');
-  assert.equal(finalEvt.tts.priority, 'high');
+  const res = engine.handleComment({ userId: 'budi', nickname: 'Budi', comment: 'utang bang!' });
+  assert.equal(res.command, 'utang');
+
+  let snap = engine.getSnapshot();
+  assert.equal(snap.kucingOren.mode, 'cashier');
+  assert.equal(snap.masWarkop.mode, 'chase');
+  assert.equal(snap.records.topBuronan.userId, 'budi');
+  assert.equal(snap.records.topBuronan.kasbonCount, 1);
+
+  // Capture Budi and send to dishwasher
+  res._chaseHandle.finalizeCapture();
+  snap = engine.getSnapshot();
+  const budi = snap.customers.find((c) => c.userId === 'budi');
+  assert.equal(budi.state, 'dishwasher');
+  assert.equal(budi.dishesCount, 5);
+  assert.equal(snap.kucingOren.mode, 'roam');
+
+  // Another viewer sends 1-coin Rose -> adds +3 dirty plates!
+  engine.handleGift({ userId: 'siti', nickname: 'Siti', giftName: 'Rose', diamondCount: 1 });
+  snap = engine.getSnapshot();
+  assert.equal(snap.customers.find((c) => c.userId === 'budi').dishesCount, 8);
+
+  // Rescue gift frees Budi
+  engine.handleGift({ userId: 'joko', nickname: 'Joko', giftName: 'Finger Heart', diamondCount: 5 });
+  snap = engine.getSnapshot();
+  assert.equal(snap.customers.find((c) => c.userId === 'budi').state, 'seated');
+  assert.equal(snap.records.topSultan.userId, 'joko');
+
+  fs.rmSync(recPath, { force: true });
 });
 
-test('normalizeIncomingEvent handles tiktok-live-connector v2.6 nested payloads', () => {
-  const interim = normalizeIncomingEvent({
-    event: 'gift',
-    data: {
-      user: {
-        uniqueId: 'sultan_v2',
-        nickname: 'Sultan V2',
-        profilePicture: { url: ['https://cdn.example/avatar.jpg'] },
-      },
-      giftId: 5655,
-      repeatCount: 2,
-      repeatEnd: 0,
-      giftDetails: {
-        giftName: 'Mawar',
-        diamondCount: 1,
-        giftType: 1,
-      },
-    },
-  });
-  assert.equal(interim.isStreakInterim, true);
-  assert.equal(interim.user.avatarUrl, 'https://cdn.example/avatar.jpg');
-  assert.equal(interim.tts, null);
+test('engine handles ngaku 50/50 deterministically', () => {
+  const recA = tempRecordsPath('ngaku-a');
+  const eCaught = createWarkopEngine({ recordsPath: recA, timersEnabled: false, rng: () => 0.1 });
+  const r1 = eCaught.handleComment({ userId: 'a', nickname: 'A', comment: 'ngaku' });
+  assert.equal(r1.caught, true);
 
-  const finalEvt = normalizeIncomingEvent({
-    event: 'gift',
-    data: {
-      user: { uniqueId: 'sultan_v2', nickname: 'Sultan V2' },
-      giftId: 5655,
-      repeatCount: 1,
-      repeatEnd: 1,
-      giftDetails: {
-        giftName: 'Donat',
-        diamondCount: 30,
-        giftType: 1,
-      },
-    },
-  });
-  assert.equal(finalEvt.isStreakInterim, false);
-  assert.equal(finalEvt.gift.giftName, 'Donat');
-  assert.equal(finalEvt.gift.diamondCount, 30);
-  assert.equal(finalEvt.gift.actionId, 'titan_petir');
-  assert.equal(finalEvt.tts.priority, 'high');
+  const recB = tempRecordsPath('ngaku-b');
+  const eEscaped = createWarkopEngine({ recordsPath: recB, timersEnabled: false, rng: () => 0.9 });
+  const r2 = eEscaped.handleComment({ userId: 'b', nickname: 'B', comment: 'ngaku' });
+  assert.equal(r2.caught, false);
+
+  fs.rmSync(recA, { force: true });
+  fs.rmSync(recB, { force: true });
 });
 
-test('normalizeTikTokUsername strips @ prefix and full TikTok LIVE URLs', () => {
-  assert.equal(normalizeTikTokUsername('@warungbakso.live'), 'warungbakso.live');
-  assert.equal(normalizeTikTokUsername('https://www.tiktok.com/@warungbakso.live/live?ref=1'), 'warungbakso.live');
-  assert.equal(normalizeTikTokUsername('  budi_77  '), 'budi_77');
-  assert.equal(normalizeTikTokUsername(''), '');
+test('engine counters tukang_parkir and pengamen via comments', () => {
+  const recPath = tempRecordsPath('events');
+  const engine = createWarkopEngine({ recordsPath: recPath, timersEnabled: false });
+
+  engine.triggerRandomEvent('tukang_parkir');
+  assert.equal(engine.getSnapshot().activeRandomEvent.type, 'tukang_parkir');
+  engine.handleComment({ userId: 'agus', nickname: 'Agus', comment: 'bayar' });
+  assert.equal(engine.getSnapshot().activeRandomEvent, null);
+
+  engine.triggerRandomEvent('pengamen');
+  assert.equal(engine.getSnapshot().activeRandomEvent.type, 'pengamen');
+  engine.handleComment({ userId: 'u1', nickname: 'U1', comment: 'maaf' });
+  assert.equal(engine.getSnapshot().activeRandomEvent.maafCount, 1);
+  engine.handleComment({ userId: 'u2', nickname: 'U2', comment: 'maaf mas' });
+  assert.equal(engine.getSnapshot().activeRandomEvent, null);
+
+  fs.rmSync(recPath, { force: true });
 });
 
-test('maskApiKey never exposes raw secret key', () => {
-  const fakeKey = 'sk_test_998877665544332211abcd';
-  const masked = maskApiKey(fakeKey);
-  assert.equal(masked, 'sk_...abcd');
-  assert.equal(masked.includes('998877665544'), false);
-  assert.equal(maskApiKey(''), '');
-});
-
-test('HTTP server serves pages, new UI/VFX assets, ego controls, direct TikTok LIVE client, and masks keys', async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahta-test-'));
-  const tmpConfig = path.join(tmpDir, 'tts-config.json');
-  const tmpTikTokConfig = path.join(tmpDir, 'tiktok-config.json');
-  const tmpHof = path.join(tmpDir, 'hall-of-fame.json');
-  const fakeAudioBytes = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]);
-  const mockFetch = async () => ({
-    ok: true,
-    status: 200,
-    arrayBuffer: async () => fakeAudioBytes,
-    json: async () => ({ voices: [] }),
-  });
-
-  let mockOfflineMode = false;
-  let lastMockInstance = null;
-  class MockTikTokConnection extends EventEmitter {
-    constructor(uniqueId, options) {
-      super();
-      this.uniqueId = uniqueId;
-      this.options = options;
-      this.roomId = '777888999';
-      lastMockInstance = this;
-    }
-    async connect() {
-      if (mockOfflineMode) {
-        throw new UserOfflineError('User is offline');
-      }
-      this.emit('connected', { roomId: this.roomId });
-      return { roomId: this.roomId };
-    }
-    async disconnect() {
-      this.emit('disconnected');
-    }
-  }
-
+test('HTTP server serves state, static HTML, and simulation endpoints', async () => {
+  const recPath = tempRecordsPath('http');
   const app = createAppServer({
-    port: 0,
-    autoConnectTikTok: false,
-    configPath: tmpConfig,
-    tiktokConfigPath: tmpTikTokConfig,
-    hallOfFamePath: tmpHof,
-    TikTokConnectionClass: MockTikTokConnection,
-    fetchImpl: mockFetch,
+    recordsPath: recPath,
+    autoStartTikTok: false,
+    timersEnabled: false,
   });
 
-  try {
-    const status = await app.start();
-    const base = `http://127.0.0.1:${status.port}`;
-
-    const gameRes = await fetch(`${base}/game.html`);
-    assert.equal(gameRes.status, 200);
-    const panelRes = await fetch(`${base}/panel.html`);
-    assert.equal(panelRes.status, 200);
-
-    // Verify Blender GLB assets + Nano Banana + New v2 Ego UI & VFX assets
-    for (const model of ['royal_arena.glb', 'royal_character.glb', 'gift_props.glb']) {
-      const mRes = await fetch(`${base}/assets/models/${model}`);
-      assert.equal(mRes.status, 200);
-      assert.equal(mRes.headers.get('content-type'), 'model/gltf-binary');
-      const buf = Buffer.from(await mRes.arrayBuffer());
-      assert.ok(buf.length > 1024, `${model} must be non-empty`);
-    }
-    for (const assetPath of [
-      '/assets/textures/garuda_surya_crest.png',
-      '/assets/textures/aura_mandala_surya.png',
-      '/assets/textures/wahyu_flare_vfx.png',
-      '/assets/ui/frame_maharaja_gold.png',
-      '/assets/ui/frame_mythic_cakrawartin.png',
-      '/assets/ui/badge_bounty_keris.png',
-      '/assets/ui/icon_pusaka_petir.png',
-      '/assets/ui/icon_pusaka_meteor.png',
-      '/assets/ui/banner_coronation_scroll.png',
-    ]) {
-      const aRes = await fetch(`${base}${assetPath}`);
-      assert.equal(aRes.status, 200, `${assetPath} must return 200`);
-      assert.equal(aRes.headers.get('content-type'), 'image/png');
-      assert.ok((await aRes.arrayBuffer()).byteLength > 1024, `${assetPath} must be non-empty`);
-    }
-
-    // Verify Ego Control API (Sudden Death, Bounty Rush, Hall of Fame)
-    const sdRes = await fetch(`${base}/api/ego/control`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'sudden_death', enabled: true }),
-    });
-    assert.equal(sdRes.status, 200);
-    assert.equal((await sdRes.json()).ego.suddenDeath, true);
-
-    const brRes = await fetch(`${base}/api/ego/control`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'bounty_rush', durationSec: 25 }),
-    });
-    assert.equal(brRes.status, 200);
-    assert.equal((await brRes.json()).ego.bountyRushActive, true);
-
-    // Connect direct TikTok LIVE via URL + optional Euler key (must stay masked)
-    const fakeEuler = 'euler_secret_key_sample_ab12';
-    const connRes = await fetch(`${base}/api/tiktok/connect`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        uniqueId: 'https://www.tiktok.com/@warungbakso.live/live',
-        autoReconnect: true,
-        eulerApiKey: fakeEuler,
-      }),
-    });
-    assert.equal(connRes.status, 200);
-    const connText = await connRes.text();
-    assert.equal(connText.includes(fakeEuler), false);
-    const connBody = JSON.parse(connText);
-    assert.equal(connBody.tiktok.connected, true);
-    assert.equal(connBody.tiktok.uniqueId, 'warungbakso.live');
-    assert.equal(connBody.tiktok.roomId, '777888999');
-    assert.equal(connBody.tiktok.hasEulerApiKey, true);
-    assert.equal(connBody.tiktok.maskedEulerApiKey, 'sk_...ab12');
-    assert.equal(lastMockInstance.options.processInitialData, false);
-    assert.equal(lastMockInstance.options.apiKey, fakeEuler);
-
-    // Emit roomUser + chat + gift events from mock connector
-    lastMockInstance.emit('roomUser', { viewerCount: 142 });
-    lastMockInstance.emit('chat', { user: { uniqueId: 'dewi' }, comment: 'halo live' });
-    lastMockInstance.emit('gift', {
-      user: { uniqueId: 'budi' },
-      repeatEnd: 1,
-      repeatCount: 1,
-      giftDetails: { giftName: 'Mawar', diamondCount: 1, giftType: 1 },
-    });
-
-    const tkStatus = await (await fetch(`${base}/api/tiktok/status`)).json();
-    assert.equal(tkStatus.tiktok.viewerCount, 142);
-
-    const stAfterEvents = await (await fetch(`${base}/api/status`)).json();
-    assert.equal(stAfterEvents.stats.chats, 1);
-    assert.equal(stAfterEvents.stats.gifts, 1);
-    assert.equal(stAfterEvents.ego.topSpender.uniqueId, 'budi');
-
-    // Test UserOfflineError switches cleanly into standby mode
-    mockOfflineMode = true;
-    const offRes = await fetch(`${base}/api/tiktok/connect`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ uniqueId: '@akun_offline', autoReconnect: true }),
-    });
-    assert.equal(offRes.status, 200);
-    const offBody = await offRes.json();
-    assert.equal(offBody.tiktok.connected, false);
-    assert.equal(offBody.tiktok.waitingForLive, true);
-    assert.equal(offBody.tiktok.lastError, null);
-
-    // Disconnect cleanly
-    const discRes = await fetch(`${base}/api/tiktok/disconnect`, { method: 'POST' });
-    assert.equal(discRes.status, 200);
-    const discBody = await discRes.json();
-    assert.equal(discBody.tiktok.connected, false);
-    assert.equal(discBody.tiktok.waitingForLive, false);
-
-    // Verify ElevenLabs API key masking still intact
-    const fakeKey = 'sk_unit_test_secret_value_z9x8';
-    const saveRes = await fetch(`${base}/api/tts/config`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'smart', elevenLabsApiKey: fakeKey }),
-    });
-    assert.equal(saveRes.status, 200);
-    const saveBody = await saveRes.json();
-    assert.equal(JSON.stringify(saveBody).includes(fakeKey), false);
-    assert.equal(saveBody.config.maskedApiKey, 'sk_...z9x8');
-
-    const getCfgRes = await fetch(`${base}/api/tts/config`);
-    const getCfgText = await getCfgRes.text();
-    assert.equal(getCfgText.includes(fakeKey), false);
-
-    const statusRes = await fetch(`${base}/api/status`);
-    const statusText = await statusRes.text();
-    assert.equal(statusRes.status, 200);
-    assert.equal(statusText.includes(fakeKey), false);
-    assert.equal(statusText.includes(fakeEuler), false);
-
-    // Verify TTS test endpoint returns real clip served via /api/tts/clip/:id
-    const ttsTestRes = await fetch(`${base}/api/tts/test`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'Tes suara unit test', priority: 'high', broadcast: false }),
-    });
-    assert.equal(ttsTestRes.status, 200);
-    const ttsTestJson = await ttsTestRes.json();
-    assert.equal(ttsTestJson.provider, 'elevenlabs');
-    const clipRes = await fetch(`${base}${ttsTestJson.clipUrl}`);
-    assert.equal(clipRes.status, 200);
-    const clipBuf = Buffer.from(await clipRes.arrayBuffer());
-    assert.equal(clipBuf.length, fakeAudioBytes.length);
-
-    // Verify ElevenLabs audio manifest and soundboard trigger endpoints
-    const manifestRes = await fetch(`${base}/api/audio/manifest`);
-    assert.equal(manifestRes.status, 200);
-    const manifestJson = await manifestRes.json();
-    assert.equal(manifestJson.ok, true);
-    assert.ok(manifestJson.manifest && Array.isArray(manifestJson.manifest.bgm));
-    assert.ok(Array.isArray(manifestJson.manifest.sfx));
-    assert.ok(Array.isArray(manifestJson.manifest.voice));
-
-    const playRes = await fetch(`${base}/api/audio/play`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'bgm', mode: 'war', volume: 0.35 }),
-    });
-    assert.equal(playRes.status, 200);
-    const playJson = await playRes.json();
-    assert.equal(playJson.ok, true);
-    assert.equal(playJson.trigger.mode, 'war');
-  } finally {
-    await app.stop();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('Pre-LIVE continuous room simulator starts and stops cleanly', async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahta-sim-'));
-  const app = createAppServer({
-    port: 0,
-    autoConnectTikTok: false,
-    configPath: path.join(tmpDir, 'tts.json'),
-    tiktokConfigPath: path.join(tmpDir, 'tiktok.json'),
-    hallOfFamePath: path.join(tmpDir, 'hof.json'),
-  });
+  await new Promise((resolve) => app.server.listen(0, resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
 
   try {
-    const { port } = await app.start();
-    const base = `http://127.0.0.1:${port}`;
+    const htmlRes = await fetch(`${base}/game.html`);
+    assert.equal(htmlRes.status, 200);
+    const html = await htmlRes.text();
+    assert.ok(html.includes('Warkop Chaos 3D'));
 
-    const startRes = await fetch(`${base}/api/ego/control`, {
+    const commentRes = await fetch(`${base}/api/sim/comment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'live_sim_start' }),
+      body: JSON.stringify({ userId: 'dina', nickname: 'Dina', comment: 'indomie telor' }),
     });
-    assert.equal(startRes.status, 200);
-    const startJson = await startRes.json();
-    assert.equal(startJson.ok, true);
-    assert.equal(startJson.liveSimRunning, true);
+    assert.equal(commentRes.status, 200);
+    const commentData = await commentRes.json();
+    assert.equal(commentData.command, 'indomie');
 
-    const statusRes = await fetch(`${base}/api/status`);
-    const statusJson = await statusRes.json();
-    assert.equal(statusJson.liveSimRunning, true);
-
-    const stopRes = await fetch(`${base}/api/ego/control`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'live_sim_stop' }),
-    });
-    assert.equal(stopRes.status, 200);
-    const stopJson = await stopRes.json();
-    assert.equal(stopJson.liveSimRunning, false);
+    const stateRes = await fetch(`${base}/api/state`);
+    const state = await stateRes.json();
+    assert.ok(state.stats.omzet >= 12000);
+    assert.equal(state.customers.length, 1);
   } finally {
-    await app.stop();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await app.close();
+    fs.rmSync(recPath, { force: true });
   }
 });

@@ -1,690 +1,104 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Host &amp; Perang Sultan — Singgasana Nusantara 3D</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Panel Host — Warkop Chaos 3D</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="panel-body">
-  <div class="panel-container">
+  <div class="panel-wrap">
     <header class="panel-header">
       <div>
-        <h1>👑 Panel Kontrol — Singgasana Nusantara 3D v2</h1>
-        <p>Kontrol LIVE Studio, Pemicu Perang Ego, Prasasti Agung, dan ElevenLabs saat <strong>game.html?live=1</strong> berjalan.</p>
+        <h1>☕ Panel Host — Warkop Chaos 3D</h1>
+        <p>Kontrol koneksi TikTok LIVE langsung (tanpa TikFinity), spanduk warkop, TTS ElevenLabs, dan simulasi.</p>
       </div>
-      <div class="status-row" style="margin: 0;">
-        <span id="p-tiktok" class="badge warn">LIVE: Belum dihubungkan</span>
-        <span id="p-tts" class="badge warn">TTS: Memuat...</span>
-        <span id="p-clients" class="badge">Layar terhubung: 0</span>
+      <div class="row">
+        <a href="/game.html" target="_blank" class="btn btn-primary link-btn">📺 Buka Layar Game 9:16</a>
       </div>
     </header>
 
-    <section class="section-card">
-      <h3>📡 Koneksi Langsung TikTok LIVE (Tanpa TikFinity)</h3>
-      <p style="margin: 0 0 10px; font-size: 13px; color: var(--color-text-muted);">
-        Aplikasi ini terhubung langsung ke siaran TikTok LIVE tanpa perlu membuka TikFinity. Cukup masukkan <code>@username</code> TikTok kamu (atau tempel link LIVE).
-      </p>
-      <div class="inline-row" style="margin-bottom: 8px; flex-wrap: wrap;">
-        <input id="tk-username" type="text" placeholder="contoh: @warungbakso.live atau link LIVE TikTok" style="flex: 2 1 240px;" />
-        <button id="tk-connect" class="btn btn-gold" type="button" style="flex: 0 0 auto;">🔗 Hubungkan ke TikTok LIVE</button>
-        <button id="tk-disconnect" class="btn btn-danger" type="button" style="flex: 0 0 auto;">⏹️ Putuskan</button>
-      </div>
-      <label class="checkbox-row">
-        <input id="tk-auto" type="checkbox" checked />
-        <span>Otomatis tunggu &amp; sambung saat akun mulai LIVE</span>
-      </label>
-      <details style="margin-top: 6px; font-size: 12.5px; color: var(--color-text-muted);">
-        <summary style="cursor: pointer; font-weight: 700; color: var(--color-gold);">Opsi lanjutan: API Key EulerStream (opsional)</summary>
-        <div class="field" style="margin-top: 8px;">
-          <label for="tk-euler-key">EulerStream Sign API Key <span id="tk-euler-state" style="color: var(--color-emerald);"></span></label>
-          <input id="tk-euler-key" type="password" placeholder="Kosongkan jika pakai limit gratis bawaan..." autocomplete="off" />
-        </div>
-      </details>
-      <div id="tk-msg" class="feedback-msg"></div>
-    </section>
-
-    <section class="section-card">
-      <h3>🔥 Kontrol Perang Ego &amp; Provokasi Penonton (LIVE Boost)</h3>
-      <div class="sim-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
-        <button id="p-sudden-death" class="btn btn-danger" type="button">⚡ Perang Cepat (2x): OFF</button>
-        <button id="p-bounty-rush" class="btn btn-gold" type="button">💀 Picu Sayembara 2x (30s)</button>
-        <button id="p-live-sim" class="btn btn-gold" type="button">🎬 Simulasi LIVE Penuh: OFF</button>
-        <button id="p-demo-war" class="btn btn-gold" type="button">⚔️ Demo Perang (18d Rekam)</button>
-        <button class="btn" type="button" data-provoke="taunt_challengers">📢 Tantang Sultan Lain</button>
-        <button class="btn" type="button" data-provoke="taunt_bounty">📢 Umumkan Sayembara</button>
-        <button class="btn" type="button" data-provoke="taunt_war">📢 Tabuh Genderang Perang</button>
-      </div>
-      <div id="p-ego-msg" class="feedback-msg"></div>
-    </section>
-
-    <section class="section-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-        <h3 style="margin: 0;">🏆 Prasasti Agung (Hall of Fame Sesi Ini)</h3>
-        <button id="p-reset-hof" class="btn btn-danger" type="button" style="padding: 5px 10px; font-size: 11.5px;">🗑️ Reset Prasasti</button>
-      </div>
-      <div class="stats-grid" style="margin-top: 10px;">
-        <div class="metric-box"><div id="hof-p-spender" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">💎 Sultan Terkaya</div></div>
-        <div class="metric-box"><div id="hof-p-reign" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">⏳ Rekor Tahta Terlama</div></div>
-        <div class="metric-box"><div id="hof-p-slayer" class="metric-val" style="font-size: 15px;">—</div><div class="metric-lbl">⚔️ Algojo Kudeta</div></div>
-      </div>
-      <table class="hof-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Sultan</th>
-            <th>Total Koin</th>
-            <th>Kudeta</th>
-            <th>Tahta Terlama</th>
-          </tr>
-        </thead>
-        <tbody id="hof-tbody">
-          <tr><td colspan="5" style="color: var(--color-text-muted); text-align: center;">Belum ada catatan Sultan pada sesi ini.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="section-card">
-      <h3>Link Penting (Siap Tempel)</h3>
-      <div class="link-box">
-        <code id="link-live">http://localtest.me:3430/game.html?live=1</code>
-        <button class="btn btn-gold" type="button" data-copy="link-live">Salin LIVE Studio</button>
-      </div>
-      <div class="link-box">
-        <code id="link-test">http://localtest.me:3430/game.html</code>
-        <button class="btn" type="button" data-copy="link-test">Salin Tes</button>
-      </div>
-      <div class="link-box">
-        <code id="link-safezone">http://localtest.me:3430/game.html?live=1&amp;safezone=1</code>
-        <button class="btn" type="button" data-copy="link-safezone">Salin Cek Safe-Zone</button>
-      </div>
-      <div class="stats-grid">
-        <div class="metric-box"><div id="m-chats" class="metric-val">0</div><div class="metric-lbl">Komentar</div></div>
-        <div class="metric-box"><div id="m-likes" class="metric-val">0</div><div class="metric-lbl">Like</div></div>
-        <div class="metric-box"><div id="m-follows" class="metric-val">0</div><div class="metric-lbl">Follow</div></div>
-        <div class="metric-box"><div id="m-gifts" class="metric-val">0</div><div class="metric-lbl">Gift</div></div>
-        <div class="metric-box"><div id="m-coins" class="metric-val">0</div><div class="metric-lbl">Total Koin</div></div>
-      </div>
-    </section>
-
     <div class="panel-grid">
-      <section class="section-card">
-        <h3>🎮 Tombol Simulasi Tes</h3>
-        <div class="field">
-          <label for="p-user">Username Simulasi (kosongkan untuk acak)</label>
-          <input id="p-user" type="text" placeholder="misal: budi_sultan" />
+      <!-- TikTok LIVE Direct Connection -->
+      <section class="card">
+        <h2>📡 Koneksi TikTok LIVE Langsung</h2>
+        <div class="row">
+          <input type="text" id="tt-username" placeholder="Username TikTok (tanpa @ atau URL live)" />
+          <button class="btn btn-success" id="tt-connect">Hubungkan</button>
+          <button class="btn btn-danger" id="tt-disconnect">Putus</button>
         </div>
-        <div class="field">
-          <label for="p-comment">Komentar / Sabda Maharaja</label>
-          <input id="p-comment" type="text" value="Serbu Candi, rebut Singgasana!" />
-        </div>
-        <div class="sim-grid">
-          <button class="btn" type="button" data-sim="chat">💬 Serbu / Sabda</button>
-          <button class="btn" type="button" data-sim="like">❤️ Langkah Angin</button>
-          <button class="btn" type="button" data-sim="follow">➕ Api Suci (Follow)</button>
-          <button class="btn" type="button" data-sim="rose">🌹 Mawar (Cetbang)</button>
-          <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Mandala)</button>
-          <button class="btn" type="button" data-sim="donut">🍩 Donat (Gatotkaca)</button>
-          <button class="btn btn-gold" type="button" data-sim="crown">👑 Mahkota (Meteor)</button>
-          <button class="btn btn-gold" type="button" data-sim="sultan">🦁 Singa (Gerhana Dewa)</button>
-          <button class="btn btn-danger" type="button" data-sim="reset" style="grid-column: span 2;">🔄 Reset Tahta Ronde</button>
-        </div>
-        <div id="p-sim-msg" class="feedback-msg"></div>
+        <div class="status-box" id="tt-status">Memuat status...</div>
       </section>
 
-      <section class="section-card">
-        <h3>🎙️ ElevenLabs TTS &amp; Hemat Kuota</h3>
-        <div class="field">
-          <label for="p-mode">Mode Suara</label>
-          <select id="p-mode">
-            <option value="smart">Hemat Cerdas (Gift=ElevenLabs, Komen=Gratis ID)</option>
-            <option value="elevenlabs">Full ElevenLabs (Semua suara pakai ElevenLabs)</option>
-            <option value="free">Full Gratis (TTS Indonesia tanpa API key)</option>
-          </select>
+      <!-- Warkop Banner & Settings -->
+      <section class="card">
+        <h2>🪧 Spanduk & Pengaturan Warkop</h2>
+        <div class="row">
+          <input type="text" id="wk-title" placeholder="Judul Spanduk" maxlength="32" />
         </div>
-        <div class="field">
-          <label for="p-apikey">API Key ElevenLabs <span id="p-key-state" style="color: var(--color-emerald);"></span></label>
-          <input id="p-apikey" type="password" placeholder="Masukkan key baru untuk mengganti..." autocomplete="off" />
+        <div class="row">
+          <input type="text" id="wk-subtitle" placeholder="Subjudul Spanduk" maxlength="48" />
         </div>
-        <div class="field">
-          <label for="p-model">Model ElevenLabs</label>
-          <select id="p-model">
-            <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Super Cepat &amp; Hemat 50%)</option>
-            <option value="eleven_multilingual_v2">eleven_multilingual_v2 (Ekspresif Maksimal)</option>
-          </select>
+        <div class="row">
+          <label style="font-size:12px;"><input type="checkbox" id="wk-random" checked /> Kejadian Random Otomatis</label>
+          <button class="btn btn-primary" id="wk-save">Simpan Spanduk</button>
+          <button class="btn btn-danger btn-sm" id="wk-reset">Reset Meja</button>
         </div>
-        <div class="field">
-          <label for="p-voice-select">Pilih Voice Preset / Akun</label>
-          <div class="inline-row">
-            <select id="p-voice-select">
-              <option value="JBFqnCBsd6RMkjVDRZzb">George (Tegas / Host)</option>
-              <option value="pNInz6obpgDQGcFmaJgB">Adam (Bariton / Sultan)</option>
-              <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Ceria)</option>
-              <option value="Xb7hH8MSUJpSbSDYk0k2">Alice (Jernih)</option>
-            </select>
-            <button id="p-load-voices" class="btn" type="button" style="flex: 0 0 auto;">Ambil Voice</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="p-voice-id">Voice ID Aktif</label>
-          <input id="p-voice-id" type="text" value="JBFqnCBsd6RMkjVDRZzb" />
-        </div>
-        <div class="inline-row" style="margin-bottom: 8px;">
-          <label class="checkbox-row" style="margin: 0;">
-            <input id="p-read-chat" type="checkbox" checked />
-            <span>Baca komentar</span>
-          </label>
-          <div class="field" style="margin: 0;">
-            <input id="p-cooldown" type="number" min="0" max="30000" step="500" value="3500" title="Cooldown komentar (ms)" />
-          </div>
-        </div>
-        <div class="inline-row">
-          <button id="p-save-tts" class="btn btn-gold" type="button">💾 Simpan Pengaturan</button>
-          <button id="p-test-tts" class="btn" type="button">🔊 Tes Suara</button>
-        </div>
-        <div id="p-tts-msg" class="feedback-msg"></div>
-        <div id="p-tts-stats" class="feedback-msg" style="font-family: var(--font-mono);"></div>
       </section>
     </div>
 
-    <section class="section-card">
-      <h3>🎵 BGM Dinamis &amp; Soundboard ElevenLabs (<span id="sb-count">0</span> Klip — 0 Kredit Saat LIVE)</h3>
-      <div class="inline-row" style="flex-wrap: wrap; margin-bottom: 10px;">
-        <button class="btn btn-gold" type="button" data-bgm="auto" style="flex: 0 0 auto;">Auto Dinamis</button>
-        <button class="btn" type="button" data-bgm="chill" style="flex: 0 0 auto;">🌙 Keraton Chill</button>
-        <button class="btn" type="button" data-bgm="war" style="flex: 0 0 auto;">⚔️ Perang Sultan</button>
-        <button class="btn" type="button" data-bgm="mythic" style="flex: 0 0 auto;">🌟 Gerhana Mythic</button>
-        <button class="btn btn-danger" type="button" data-bgm="off" style="flex: 0 0 auto;">🔇 Matikan BGM</button>
+    <!-- Comment Simulation Deck -->
+    <section class="card">
+      <h2>💬 Simulasi Komentar Penonton</h2>
+      <div class="row">
+        <input type="text" id="sim-name" placeholder="Nama Penonton" value="Budi" />
+        <input type="text" id="sim-comment" placeholder="Ketik komentar bebas..." />
+        <button class="btn btn-primary" id="sim-send-comment">Kirim Komen</button>
       </div>
-      <div class="inline-row" style="margin-bottom: 10px; flex-wrap: wrap;">
-        <div class="field" style="margin: 0; min-width: 180px;">
-          <label for="sb-bgm-vol">Volume BGM di Layar LIVE (<span id="sb-bgm-vol-val">32</span>%)</label>
-          <input id="sb-bgm-vol" type="range" min="0" max="100" value="32" />
-        </div>
-        <label class="checkbox-row" style="margin: 0; flex: 0 0 auto;">
-          <input id="sb-local-preview" type="checkbox" checked />
-          <span>Dengar pratinjau di browser ini</span>
-        </label>
-      </div>
-      <div id="sb-tabs" class="inline-row" style="flex-wrap: wrap; gap: 6px; margin-bottom: 10px;"></div>
-      <div id="sb-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto;"></div>
-      <div id="sb-msg" class="feedback-msg"></div>
+      <div class="btn-grid" id="sim-cmd-buttons"></div>
     </section>
 
-    <section class="section-card">
-      <h3>📋 Catatan Cepat TikTok LIVE Studio</h3>
-      <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-text-muted); line-height: 1.65;">
-        <li><strong>Tanpa TikFinity!</strong> Cukup jalankan <code>mulai.bat</code>, lalu masukkan <code>@username</code> TikTok kamu di panel ini.</li>
-        <li>Di TikTok LIVE Studio: klik <strong>+ Tambah → Tautan</strong>, tempel <code>http://localtest.me:3430/game.html?live=1</code>.</li>
-        <li>Aktifkan <strong>Resolusi khusus: 1080 × 1920</strong> dan pastikan <strong>Aktifkan suara = ON</strong>.</li>
-        <li>Gunakan tombol <strong>⚡ Perang Cepat (2x)</strong>, <strong>💀 Sayembara 2x</strong>, atau <strong>📢 Provokasi TTS</strong> saat penonton mulai tenang untuk memancing perebutan Tahta!</li>
-      </ul>
+    <div class="panel-grid">
+      <!-- Random Events Deck -->
+      <section class="card">
+        <h2>🎲 Kejadian Random</h2>
+        <div class="btn-grid" id="sim-event-buttons">
+          <button class="btn btn-sm" data-ev="tukang_parkir">🦺 Tukang Parkir</button>
+          <button class="btn btn-sm" data-ev="pengamen">🎸 Pengamen Fals</button>
+          <button class="btn btn-sm" data-ev="byarpet">⚡ Mati Lampu (Byarpet)</button>
+          <button class="btn btn-sm" data-ev="hujan_bocor">🌧️ Hujan & Bocor</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-success btn-sm" id="sim-like-btn">❤️ +100 Tap-Tap Like</button>
+          <button class="btn btn-sm" id="sim-follow-btn">🔔 Simulasi Follow</button>
+          <button class="btn btn-primary btn-sm" id="sim-demo-btn">▶️ Auto-Demo Ramai</button>
+        </div>
+      </section>
+
+      <!-- Gift Simulation Deck -->
+      <section class="card">
+        <h2>🎁 Simulasi Gift & Balas Dendam</h2>
+        <div class="btn-grid" id="sim-gift-buttons"></div>
+      </section>
+    </div>
+
+    <!-- ElevenLabs TTS Config -->
+    <section class="card">
+      <h2>🔊 Audio & ElevenLabs TTS</h2>
+      <div class="row">
+        <select id="tts-mode">
+          <option value="smart">Smart (ElevenLabs + Google Gratis fallback)</option>
+          <option value="elevenlabs">ElevenLabs Saja</option>
+          <option value="free">Google TTS Gratis (Hemat Kredit)</option>
+        </select>
+        <input type="password" id="tts-key" placeholder="API Key ElevenLabs (kosongkan jika tidak ganti)" />
+        <button class="btn btn-primary" id="tts-save">Simpan TTS</button>
+        <button class="btn btn-sm" id="tts-test">Tes Suara</button>
+      </div>
+      <div class="status-box" id="tts-status">Memuat status TTS...</div>
     </section>
   </div>
 
-  <script>
-    const RANDOM_NAMES = ['sari.manis', 'budi_77', 'rina22', 'eko_boss', 'dewi.vip', 'joko_king', 'lala_99', 'agus.pro', 'bimo_sultan', 'putri_zz'];
-    let currentSuddenDeath = false;
-    let currentLiveSim = false;
-
-    function randomName() {
-      return RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
-    }
-
-    function fmtSec(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }
-
-    function simPayload(kind) {
-      const customUser = document.getElementById('p-user').value.trim();
-      const name = customUser || randomName();
-      const comment = document.getElementById('p-comment').value.trim() || 'Gas rebut tahta!';
-      switch (kind) {
-        case 'chat': return { event: 'chat', data: { uniqueId: name, nickname: name, comment } };
-        case 'like': return { event: 'like', data: { uniqueId: name, nickname: name, likeCount: 10 } };
-        case 'follow': return { event: 'follow', data: { uniqueId: name, nickname: name } };
-        case 'rose': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mawar', diamondCount: 1, repeatCount: 1, giftType: 1, repeatEnd: true } };
-        case 'heart': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Jari Hati', diamondCount: 5, repeatCount: 1, giftType: 1, repeatEnd: true } };
-        case 'donut': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Donat', diamondCount: 30, repeatCount: 1, giftType: 1, repeatEnd: true } };
-        case 'crown': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Mahkota', diamondCount: 150, repeatCount: 1, giftType: 0, repeatEnd: true } };
-        case 'sultan': return { event: 'gift', data: { uniqueId: name, nickname: name, giftName: 'Singa', diamondCount: 29999, repeatCount: 1, giftType: 0, repeatEnd: true } };
-        case 'reset': return { event: 'reset_round', data: {} };
-        default: return null;
-      }
-    }
-
-    function setFeedback(id, text, cls = '') {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = text;
-      el.className = `feedback-msg ${cls}`.trim();
-    }
-
-    function renderEgo(ego) {
-      if (!ego) return;
-      currentSuddenDeath = Boolean(ego.suddenDeath);
-      document.getElementById('p-sudden-death').textContent = currentSuddenDeath
-        ? '⚡ Perang Cepat (2x): ON'
-        : '⚡ Perang Cepat (2x): OFF';
-
-      document.getElementById('hof-p-spender').textContent = ego.topSpender
-        ? `@${ego.topSpender.uniqueId} (${ego.topSpender.totalCoins})`
-        : '—';
-      document.getElementById('hof-p-reign').textContent = ego.longestReign
-        ? `@${ego.longestReign.uniqueId} (${fmtSec(ego.longestReign.bestReign)})`
-        : '—';
-      document.getElementById('hof-p-slayer').textContent = ego.topSlayer
-        ? `@${ego.topSlayer.uniqueId} (${ego.topSlayer.coups}x)`
-        : '—';
-
-      const tbody = document.getElementById('hof-tbody');
-      const list = Array.isArray(ego.topSupporters) ? ego.topSupporters : [];
-      if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color: var(--color-text-muted); text-align: center;">Belum ada catatan Sultan pada sesi ini.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = '';
-      list.forEach((s, idx) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td>#${idx + 1}</td><td><strong>@${s.uniqueId}</strong></td><td>${s.totalCoins}</td><td>${s.coups}x</td><td>${fmtSec(s.bestReign)}</td>`;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderStatus(status) {
-      if (!status) return;
-      document.getElementById('link-live').textContent = status.links.liveGame;
-      document.getElementById('link-test').textContent = status.links.testGame;
-      document.getElementById('p-clients').textContent = `Layar terhubung: ${status.clients}`;
-      if (status.ego) renderEgo(status.ego);
-
-      const tk = status.tiktok || {};
-      const tkBadge = document.getElementById('p-tiktok');
-      if (tk.connected) {
-        tkBadge.textContent = `LIVE: @${tk.uniqueId} (👁️ ${tk.viewerCount || 0})`;
-        tkBadge.className = 'badge ok';
-      } else if (tk.connecting) {
-        tkBadge.textContent = `LIVE: Menghubungkan @${tk.uniqueId}...`;
-        tkBadge.className = 'badge warn';
-      } else if (tk.waitingForLive) {
-        tkBadge.textContent = `LIVE: Stanby menunggu @${tk.uniqueId}`;
-        tkBadge.className = 'badge warn';
-      } else {
-        tkBadge.textContent = 'LIVE: Belum dihubungkan';
-        tkBadge.className = 'badge warn';
-      }
-
-      const tkUserInput = document.getElementById('tk-username');
-      if (tkUserInput && document.activeElement !== tkUserInput && !tkUserInput.value && tk.uniqueId) {
-        tkUserInput.value = `@${tk.uniqueId}`;
-      }
-      document.getElementById('tk-auto').checked = tk.autoReconnect !== false;
-      document.getElementById('tk-euler-state').textContent = tk.hasEulerApiKey
-        ? `(${tk.maskedEulerApiKey})`
-        : '(opsional)';
-      const detailParts = [tk.statusText || 'Belum dihubungkan'];
-      if (tk.roomId) detailParts.push(`Room ID: ${tk.roomId}`);
-      if (tk.connected) detailParts.push(`Penonton: ${tk.viewerCount || 0}`);
-      if (tk.lastError) detailParts.push(`Info: ${tk.lastError}`);
-      setFeedback('tk-msg', detailParts.join(' • '), tk.connected ? 'ok' : (tk.lastError ? 'err' : ''));
-
-      const tts = status.tts;
-      const ttsBadge = document.getElementById('p-tts');
-      const modeLabel = tts.mode === 'smart' ? 'Hemat Cerdas' : tts.mode === 'elevenlabs' ? 'Full ElevenLabs' : 'Gratis ID';
-      ttsBadge.textContent = `TTS: ${modeLabel}${tts.hasApiKey ? ' (Key OK)' : ' (Gratis)'}`;
-      ttsBadge.className = `badge ${tts.hasApiKey || tts.mode === 'free' ? 'ok' : 'warn'}`;
-
-      document.getElementById('p-mode').value = tts.mode;
-      document.getElementById('p-model').value = tts.modelId;
-      document.getElementById('p-voice-id').value = tts.voiceId;
-      document.getElementById('p-read-chat').checked = Boolean(tts.readChatComments);
-      document.getElementById('p-cooldown').value = tts.chatCooldownMs;
-      document.getElementById('p-key-state').textContent = tts.hasApiKey ? `(${tts.maskedApiKey})` : '(belum diisi)';
-
-      document.getElementById('m-chats').textContent = status.stats.chats;
-      document.getElementById('m-likes').textContent = status.stats.likes;
-      document.getElementById('m-follows').textContent = status.stats.follows;
-      document.getElementById('m-gifts').textContent = status.stats.gifts;
-      document.getElementById('m-coins').textContent = status.stats.totalCoins;
-
-      const s = tts.stats || {};
-      document.getElementById('p-tts-stats').textContent =
-        `Statistik TTS — ElevenLabs: ${s.elevenLabsHits || 0} | Gratis: ${s.freeHits || 0} | Cache: ${s.cacheHits || 0} | Fallback: ${s.fallbacks || 0}` +
-        (tts.lastError ? ` | Error terakhir: ${tts.lastError}` : '');
-    }
-
-    async function refreshStatus() {
-      const res = await fetch('/api/status');
-      if (res.ok) renderStatus(await res.json());
-    }
-
-    async function sendEgoControl(payload, okText) {
-      const res = await fetch('/api/ego/control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        if (data.ego) renderEgo(data.ego);
-        setFeedback('p-ego-msg', okText || 'Berhasil!', 'ok');
-      } else {
-        setFeedback('p-ego-msg', data.error || 'Gagal menjalankan aksi.', 'err');
-      }
-    }
-
-    document.getElementById('p-sudden-death').addEventListener('click', () => {
-      sendEgoControl(
-        { action: 'sudden_death', enabled: !currentSuddenDeath },
-        !currentSuddenDeath ? 'Mode Perang Cepat 2x AKTIF!' : 'Mode Perang Cepat dimatikan.'
-      );
-    });
-
-    document.getElementById('p-bounty-rush').addEventListener('click', () => {
-      sendEgoControl({ action: 'bounty_rush', durationSec: 30 }, 'Sayembara 2x aktif selama 30 detik!');
-    });
-
-    document.getElementById('p-live-sim').addEventListener('click', () => {
-      const next = !currentLiveSim;
-      sendEgoControl(
-        { action: next ? 'live_sim_start' : 'live_sim_stop' },
-        next ? 'Simulasi LIVE penuh berjalan! Buka game.html untuk melihat.' : 'Simulasi LIVE dihentikan.'
-      );
-    });
-
-    document.getElementById('p-demo-war').addEventListener('click', () => {
-      sendEgoControl({ action: 'demo_war' }, 'Demo Perang Sultan (18 detik) dimulai di layar game!');
-    });
-
-    document.querySelectorAll('[data-provoke]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sendEgoControl({ action: 'provoke_tts', preset: btn.dataset.provoke }, 'Sabda provokasi disiarkan via TTS!');
-      });
-    });
-
-    document.getElementById('p-reset-hof').addEventListener('click', () => {
-      sendEgoControl({ action: 'reset_hof' }, 'Prasasti Agung berhasil direset.');
-    });
-
-    document.getElementById('tk-connect').addEventListener('click', async () => {
-      const btn = document.getElementById('tk-connect');
-      const username = document.getElementById('tk-username').value.trim();
-      const autoReconnect = document.getElementById('tk-auto').checked;
-      const eulerInput = document.getElementById('tk-euler-key');
-      if (!username) {
-        setFeedback('tk-msg', 'Masukkan @username TikTok dulu.', 'err');
-        return;
-      }
-      btn.disabled = true;
-      setFeedback('tk-msg', `Menghubungkan ke ${username}...`);
-      const body = { uniqueId: username, autoReconnect };
-      if (eulerInput.value.trim()) body.eulerApiKey = eulerInput.value.trim();
-      try {
-        const res = await fetch('/api/tiktok/connect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          setFeedback('tk-msg', data.error || 'Gagal menghubungkan.', 'err');
-        } else {
-          eulerInput.value = '';
-          const tk = data.tiktok;
-          setFeedback('tk-msg', tk.statusText || 'Status diperbarui', tk.connected ? 'ok' : (tk.lastError ? 'err' : ''));
-        }
-        refreshStatus();
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById('tk-disconnect').addEventListener('click', async () => {
-      await fetch('/api/tiktok/disconnect', { method: 'POST' });
-      setFeedback('tk-msg', 'Koneksi TikTok LIVE diputuskan.');
-      refreshStatus();
-    });
-
-    document.querySelectorAll('[data-copy]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const text = document.getElementById(btn.dataset.copy).textContent;
-        await navigator.clipboard.writeText(text);
-        const orig = btn.textContent;
-        btn.textContent = 'Tersalin!';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
-      });
-    });
-
-    document.querySelectorAll('[data-sim]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const payload = simPayload(btn.dataset.sim);
-        if (!payload) return;
-        const res = await fetch('/api/simulate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        setFeedback('p-sim-msg', data.ok ? `Event ${btn.dataset.sim} terkirim!` : (data.error || 'Gagal kirim'), data.ok ? 'ok' : 'err');
-        refreshStatus();
-      });
-    });
-
-    document.getElementById('p-voice-select').addEventListener('change', (e) => {
-      document.getElementById('p-voice-id').value = e.target.value;
-    });
-
-    document.getElementById('p-load-voices').addEventListener('click', async () => {
-      setFeedback('p-tts-msg', 'Mengambil daftar voice dari ElevenLabs...');
-      const res = await fetch('/api/tts/voices');
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setFeedback('p-tts-msg', data.error || 'Gagal mengambil voice.', 'err');
-        return;
-      }
-      const sel = document.getElementById('p-voice-select');
-      const current = document.getElementById('p-voice-id').value;
-      sel.innerHTML = '';
-      data.voices.forEach((v) => {
-        const opt = document.createElement('option');
-        opt.value = v.voiceId;
-        opt.textContent = `${v.name} (${v.category})`;
-        if (v.voiceId === current) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      setFeedback('p-tts-msg', `Berhasil memuat ${data.voices.length} voice dari ElevenLabs!`, 'ok');
-    });
-
-    document.getElementById('p-save-tts').addEventListener('click', async () => {
-      const apiKeyInput = document.getElementById('p-apikey');
-      const patch = {
-        mode: document.getElementById('p-mode').value,
-        modelId: document.getElementById('p-model').value,
-        voiceId: document.getElementById('p-voice-id').value.trim(),
-        readChatComments: document.getElementById('p-read-chat').checked,
-        chatCooldownMs: Number(document.getElementById('p-cooldown').value || 3500),
-      };
-      if (apiKeyInput.value.trim()) {
-        patch.elevenLabsApiKey = apiKeyInput.value.trim();
-      }
-      const res = await fetch('/api/tts/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        apiKeyInput.value = '';
-        setFeedback('p-tts-msg', 'Pengaturan ElevenLabs berhasil disimpan!', 'ok');
-        refreshStatus();
-      } else {
-        setFeedback('p-tts-msg', data.error || 'Gagal menyimpan pengaturan.', 'err');
-      }
-    });
-
-    document.getElementById('p-test-tts').addEventListener('click', async () => {
-      setFeedback('p-tts-msg', 'Membuat suara tes...');
-      const res = await fetch('/api/tts/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: 'Geger seantero Nusantara! Gusti Prabu baru telah menduduki Singgasana Garuda Kencana!',
-          priority: 'high',
-          broadcast: true,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setFeedback('p-tts-msg', data.error || 'Gagal tes suara.', 'err');
-        return;
-      }
-      setFeedback('p-tts-msg', `Tes sukses lewat provider: ${data.provider}${data.cached ? ' (cache)' : ''}`, 'ok');
-      if (data.clipUrl) {
-        const audio = new Audio(data.clipUrl);
-        audio.play().catch(() => {});
-      }
-      refreshStatus();
-    });
-
-    // ------------------------------------------------------------------
-    // Soundboard & Adaptive BGM Deck (ElevenLabs Pre-generated Pack)
-    // ------------------------------------------------------------------
-    let sbManifest = { bgm: [], sfx: [], voice: [] };
-    let sbFilter = 'all';
-    const SB_CATS = [
-      ['all', 'Semua'],
-      ['opening', 'Opening'],
-      ['provoke', 'Provokasi'],
-      ['coup', 'Kudeta'],
-      ['gift', 'Gift'],
-      ['duel', 'Duel'],
-      ['mode', 'Mode'],
-      ['fun', 'Lucu'],
-      ['closing', 'Penutup'],
-      ['sfx', 'SFX'],
-    ];
-
-    function renderSoundboardTabs() {
-      const tabsEl = document.getElementById('sb-tabs');
-      if (!tabsEl) return;
-      tabsEl.innerHTML = '';
-      SB_CATS.forEach(([key, label]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `btn ${sbFilter === key ? 'btn-gold' : ''}`.trim();
-        b.style.flex = '0 0 auto';
-        b.style.padding = '6px 10px';
-        b.textContent = label;
-        b.addEventListener('click', () => {
-          sbFilter = key;
-          renderSoundboardTabs();
-          renderSoundboardGrid();
-        });
-        tabsEl.appendChild(b);
-      });
-    }
-
-    function renderSoundboardGrid() {
-      const grid = document.getElementById('sb-grid');
-      if (!grid) return;
-      grid.innerHTML = '';
-      const items = [];
-      (sbManifest.voice || []).forEach((v) => {
-        if (sbFilter === 'all' || sbFilter === v.category) {
-          items.push({ ...v, kind: 'voice' });
-        }
-      });
-      (sbManifest.sfx || []).forEach((s) => {
-        if (sbFilter === 'all' || sbFilter === 'sfx') {
-          items.push({ ...s, kind: 'sfx', voiceRole: 'SFX ElevenLabs' });
-        }
-      });
-      items.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn';
-        btn.style.flexDirection = 'column';
-        btn.style.alignItems = 'flex-start';
-        btn.style.textAlign = 'left';
-        btn.style.padding = '8px 10px';
-        btn.style.gap = '3px';
-        btn.title = item.text || item.prompt || item.title;
-        const top = document.createElement('span');
-        top.style.fontWeight = '800';
-        top.textContent = `${item.icon || '🔊'} ${item.title}`;
-        const sub = document.createElement('span');
-        sub.style.fontSize = '11px';
-        sub.style.color = 'var(--color-text-muted)';
-        sub.textContent = item.voiceRole || item.category || '';
-        btn.append(top, sub);
-        btn.addEventListener('click', async () => {
-          await fetch('/api/audio/play', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: item.kind,
-              id: item.id,
-              url: item.url,
-              text: item.text || '',
-              title: item.title,
-              voiceRole: item.voiceRole || '',
-            }),
-          });
-          setFeedback('sb-msg', `Diputar di LIVE: ${item.title}`, 'ok');
-          if (document.getElementById('sb-local-preview')?.checked && item.url) {
-            const a = new Audio(item.url);
-            a.play().catch(() => {});
-          }
-        });
-        grid.appendChild(btn);
-      });
-    }
-
-    async function loadSoundboard() {
-      try {
-        const res = await fetch('/api/audio/manifest');
-        if (!res.ok) return;
-        const data = await res.json();
-        sbManifest = data.manifest || { bgm: [], sfx: [], voice: [] };
-        const count = (sbManifest.bgm?.length || 0) + (sbManifest.sfx?.length || 0) + (sbManifest.voice?.length || 0);
-        document.getElementById('sb-count').textContent = String(count);
-        renderSoundboardTabs();
-        renderSoundboardGrid();
-      } catch {}
-    }
-
-    document.querySelectorAll('[data-bgm]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const mode = btn.dataset.bgm;
-        await fetch('/api/audio/play', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'bgm', mode }),
-        });
-        setFeedback('sb-msg', `Mode BGM diubah ke: ${mode}`, 'ok');
-      });
-    });
-
-    document.getElementById('sb-bgm-vol')?.addEventListener('input', async (e) => {
-      const pct = Number(e.target.value);
-      document.getElementById('sb-bgm-vol-val').textContent = String(pct);
-      await fetch('/api/audio/play', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'bgm', volume: pct / 100 }),
-      });
-    });
-
-    const es = new EventSource('/api/stream');
-    es.addEventListener('status', (e) => {
-      try { renderStatus(JSON.parse(e.data)); } catch {}
-    });
-    es.addEventListener('ego_state', (e) => {
-      try { renderEgo(JSON.parse(e.data)); } catch {}
-    });
-    refreshStatus();
-    loadSoundboard();
-  </script>
+  <script type="module" src="/panel.js"></script>
 </body>
 </html>
