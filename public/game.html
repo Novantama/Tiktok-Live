@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tahta Sultan 3D — Game Interaktif TikTok LIVE</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="game-body">
+  <button id="audio-unlock-btn" class="audio-unlock-btn hidden" type="button">
+    🔊 Klik untuk Aktifkan Suara
+  </button>
+
+  <button id="host-toggle-btn" class="host-toggle-btn" type="button" popovertarget="host-drawer">
+    🛠️ Host &amp; Tes
+  </button>
+
+  <main class="stage" aria-label="Arena 3D Rebutan Tahta Sultan">
+    <canvas id="arena-canvas"></canvas>
+    <canvas id="fallback-canvas"></canvas>
+
+    <div class="hud-layer">
+      <header id="throne-header" class="throne-header">
+        <div class="throne-top-row">
+          <div class="throne-identity">
+            <img
+              class="crown-crest"
+              src="./assets/textures/sultan_emblem.png"
+              alt="Lambang Mahkota Sultan"
+              onerror="this.style.display='none'"
+            />
+            <div class="throne-text">
+              <div class="throne-label-row">
+                <span class="throne-label">RAJA TAHTA SAAT INI</span>
+                <span id="royal-title-pill" class="royal-title-pill">TAHTA KOSONG</span>
+              </div>
+              <span id="ruler-name" class="throne-ruler username empty">BELUM ADA RAJA — KOMEN!</span>
+            </div>
+          </div>
+          <div class="throne-stats">
+            <span id="reign-timer" class="stat-pill">⏱️ 00:00</span>
+            <span id="shield-pill" class="stat-pill shield-pill">🛡️ 0</span>
+          </div>
+        </div>
+        <div class="stamina-track" aria-label="Ketahanan tahta">
+          <div id="stamina-fill" class="stamina-fill" style="width: 100%"></div>
+        </div>
+        <div class="leaderboard-strip" id="leaderboard-strip" aria-label="Top 3 Sultan">
+          <div class="lb-chip rank-1"><span class="lb-rank">#1</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
+          <div class="lb-chip"><span class="lb-rank">#2</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
+          <div class="lb-chip"><span class="lb-rank">#3</span><span class="lb-name username">—</span><span class="lb-score">0</span></div>
+        </div>
+      </header>
+
+      <div id="tts-pill" class="tts-pill" role="status" aria-live="polite">
+        <span class="tts-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span id="tts-provider" class="tts-provider">TTS ID</span>
+        <span id="tts-text" class="tts-text username">Menunggu interaksi...</span>
+      </div>
+
+      <div class="safe-zone-mid">
+        <div id="feed-toast-stack" class="feed-toast-stack" aria-live="polite"></div>
+
+        <section class="gift-menu-card" aria-label="Menu Aksi Gift">
+          <div class="gift-menu-title">
+            <span>⚔️ MENU AKSI</span>
+            <span id="challenger-count">0 pemain</span>
+          </div>
+          <ul class="gift-menu-list">
+            <li class="gift-menu-item"><span class="trigger">💬 Komen</span><span class="effect">Masuk &amp; Panjat</span></li>
+            <li class="gift-menu-item"><span class="trigger">❤️ Like</span><span class="effect">Boost Lari</span></li>
+            <li class="gift-menu-item"><span class="trigger">🌹 Mawar</span><span class="effect">💣 Bom Kudeta</span></li>
+            <li class="gift-menu-item"><span class="trigger">🫰 Jari Hati/Kopi</span><span class="effect">🛡️ Tameng+Jet</span></li>
+            <li class="gift-menu-item"><span class="trigger">🍩 Donat</span><span class="effect">⚡ Titan Petir</span></li>
+            <li class="gift-menu-item tier-4"><span class="trigger">👑 Sultan 100+</span><span class="effect">☄️ Meteor!</span></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <div id="alert-banner" class="alert-banner" role="alert" aria-live="assertive">
+      <div id="alert-kicker" class="alert-kicker">KUDETA TAHTA!</div>
+      <div id="alert-title" class="alert-title username">Sultan Baru</div>
+      <div id="alert-sub" class="alert-sub">Menguasai Singgasana Emas</div>
+    </div>
+
+    <div class="live-footer-disclaimer">
+      Game hiburan interaktif LIVE • Tidak menjanjikan hadiah uang/barang fisik
+    </div>
+  </main>
+
+  <aside id="host-drawer" class="host-drawer" popover="auto" aria-label="Panel Host dan Tes">
+    <div class="drawer-header">
+      <h2>🛠️ Host &amp; Tes Cepat</h2>
+      <button class="btn" type="button" popovertarget="host-drawer" popovertargetaction="hide">Tutup</button>
+    </div>
+
+    <div class="status-row">
+      <span id="status-tiktok" class="badge warn">LIVE: Belum dihubungkan</span>
+      <span id="status-tts" class="badge warn">TTS: Memuat...</span>
+    </div>
+
+    <section class="section-card">
+      <h3>📡 Koneksi TikTok LIVE (Langsung)</h3>
+      <div class="inline-row" style="margin-bottom: 8px;">
+        <input id="tk-username" type="text" placeholder="@username TikTok" style="flex: 2;" />
+        <button id="btn-tk-connect" class="btn btn-gold" type="button" style="flex: 0 0 auto;">🔗 Sambung</button>
+        <button id="btn-tk-disconnect" class="btn btn-danger" type="button" style="flex: 0 0 auto;">⏹️</button>
+      </div>
+      <div id="tk-feedback" class="feedback-msg"></div>
+    </section>
+
+    <section class="section-card">
+      <h3>Simulasi Event (Tes Sebelum LIVE)</h3>
+      <div class="inline-row" style="margin-bottom: 8px;">
+        <input id="sim-user" type="text" placeholder="Username (opsional)" value="" />
+        <input id="sim-comment" type="text" placeholder="Komentar tes" value="Gas rebut tahta!" />
+      </div>
+      <div class="sim-grid">
+        <button class="btn" type="button" data-sim="chat">💬 Komen</button>
+        <button class="btn" type="button" data-sim="like">❤️ Like (+10)</button>
+        <button class="btn" type="button" data-sim="follow">➕ Follow</button>
+        <button class="btn" type="button" data-sim="rose">🌹 Mawar (Bom)</button>
+        <button class="btn" type="button" data-sim="heart">🫰 Jari Hati (Tameng)</button>
+        <button class="btn" type="button" data-sim="donut">🍩 Donat (Titan)</button>
+        <button class="btn btn-gold" type="button" data-sim="sultan">👑 Sultan (Meteor)</button>
+        <button class="btn btn-danger" type="button" data-sim="reset">🔄 Reset Tahta</button>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h3>Pengaturan TTS ElevenLabs</h3>
+      <div class="field">
+        <label for="cfg-mode">Mode Suara (Hemat Kuota)</label>
+        <select id="cfg-mode">
+          <option value="smart">Hemat Cerdas (Gift=ElevenLabs, Komen=Gratis)</option>
+          <option value="elevenlabs">Full ElevenLabs (Semua dibaca ElevenLabs)</option>
+          <option value="free">Full Gratis (TTS Indonesia tanpa kuota)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfg-apikey">API Key ElevenLabs</label>
+        <input id="cfg-apikey" type="password" placeholder="Kosongkan jika tidak ingin mengubah" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="cfg-model">Model ElevenLabs</label>
+        <select id="cfg-model">
+          <option value="eleven_flash_v2_5">Flash v2.5 (Cepat &amp; Hemat 50%)</option>
+          <option value="eleven_multilingual_v2">Multilingual v2 (Paling Ekspresif)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfg-voice">Voice ID</label>
+        <div class="inline-row">
+          <select id="cfg-voice-preset">
+            <option value="JBFqnCBsd6RMkjVDRZzb">George (Tegas / Host)</option>
+            <option value="pNInz6obpgDQGcFmaJgB">Adam (Bariton / Sultan)</option>
+            <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Ceria)</option>
+            <option value="Xb7hH8MSUJpSbSDYk0k2">Alice (Jernih)</option>
+          </select>
+          <button id="btn-fetch-voices" class="btn" type="button" style="flex: 0 0 auto;">Ambil Voice</button>
+        </div>
+        <input id="cfg-voice-id" type="text" placeholder="Custom Voice ID" value="JBFqnCBsd6RMkjVDRZzb" />
+      </div>
+      <label class="checkbox-row">
+        <input id="cfg-read-chat" type="checkbox" checked />
+        <span>Baca komentar penonton</span>
+      </label>
+      <div class="inline-row">
+        <button id="btn-save-tts" class="btn btn-gold" type="button">💾 Simpan</button>
+        <button id="btn-test-tts" class="btn" type="button">🔊 Tes Suara</button>
+      </div>
+      <div id="cfg-feedback" class="feedback-msg"></div>
+    </section>
+
+    <section class="section-card">
+      <h3>Volume Audio Lokal</h3>
+      <div class="field">
+        <label for="vol-tts">Suara TTS (<span id="vol-tts-val">100</span>%)</label>
+        <input id="vol-tts" type="range" min="0" max="100" value="100" />
+      </div>
+      <div class="field">
+        <label for="vol-sfx">Efek Suara Game (<span id="vol-sfx-val">65</span>%)</label>
+        <input id="vol-sfx" type="range" min="0" max="100" value="65" />
+      </div>
+      <a class="btn" href="./panel.html" target="_blank" rel="noopener" style="width: 100%; text-decoration: none;">
+        📊 Buka Panel Host Terpisah
+      </a>
+    </section>
+  </aside>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

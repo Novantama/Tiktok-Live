@@ -1,0 +1,433 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { normalizeIncomingEvent } from './lib/gift-rules.mjs';
+import { createTtsService } from './lib/tts-service.mjs';
+import { createTikTokLiveClient } from './lib/tiktok-live-client.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DEFAULT_CONFIG_PATH = path.join(__dirname, '.tts-config.json');
+const DEFAULT_TIKTOK_CONFIG_PATH = path.join(__dirname, '.tiktok-config.json');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+};
+
+function isLoopbackAddress(remoteAddress = '') {
+  const addr = String(remoteAddress || '').trim().toLowerCase();
+  if (!addr) return false;
+  if (addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1') {
+    return true;
+  }
+  return addr.startsWith('127.') || addr.startsWith('::ffff:127.');
+}
+
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+async function readJsonBody(req, maxBytes = 64 * 1024) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > maxBytes) {
+      throw new Error('Payload terlalu besar');
+    }
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return {};
+  return JSON.parse(raw);
+}
+
+function serveStaticFile(reqPath, res) {
+  let cleanPath = decodeURIComponent(reqPath.split('?')[0]);
+  if (cleanPath === '/') {
+    res.writeHead(302, { Location: '/game.html' });
+    res.end();
+    return;
+  }
+
+  const normalized = path.normalize(cleanPath).replace(/^(\.\.(\/|\\|$))+/, '');
+  const fullPath = path.join(PUBLIC_DIR, normalized);
+  if (!fullPath.startsWith(PUBLIC_DIR)) {
+    sendJson(res, 403, { ok: false, error: 'Akses ditolak' });
+    return;
+  }
+
+  fs.stat(fullPath, (err, stats) => {
+    if (err || !stats.isFile()) {
+      sendJson(res, 404, { ok: false, error: 'File tidak ditemukan' });
+      return;
+    }
+    const ext = path.extname(fullPath).toLowerCase();
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=60',
+    });
+    fs.createReadStream(fullPath).pipe(res);
+  });
+}
+
+export function createAppServer({
+  port = 3430,
+  autoConnectTikTok = true,
+  configPath = DEFAULT_CONFIG_PATH,
+  tiktokConfigPath = DEFAULT_TIKTOK_CONFIG_PATH,
+  TikTokConnectionClass,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const ttsService = createTtsService({ configPath, fetchImpl });
+  const sseClients = new Set();
+  const recentStats = {
+    totalEvents: 0,
+    chats: 0,
+    likes: 0,
+    follows: 0,
+    gifts: 0,
+    totalCoins: 0,
+  };
+
+  let boundPort = port;
+
+  function broadcast(eventName, payload) {
+    const data = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const clientRes of sseClients) {
+      try {
+        clientRes.write(data);
+      } catch {
+        sseClients.delete(clientRes);
+      }
+    }
+  }
+
+  function getStatusPayload() {
+    const base = `http://localtest.me:${boundPort}`;
+    return {
+      ok: true,
+      port: boundPort,
+      tiktok: tiktokClient.getStatus(),
+      tts: ttsService.getPublicConfig(),
+      stats: { ...recentStats },
+      clients: sseClients.size,
+      links: {
+        liveGame: `${base}/game.html?live=1`,
+        testGame: `${base}/game.html`,
+        panel: `${base}/panel.html`,
+      },
+    };
+  }
+
+  async function triggerTtsAsync(ttsRequest) {
+    if (!ttsRequest?.text) return null;
+    try {
+      const clip = await ttsService.synthesize({
+        text: ttsRequest.text,
+        priority: ttsRequest.priority || 'normal',
+        forceProvider: ttsRequest.forceProvider || null,
+        bypassCooldown: Boolean(ttsRequest.bypassCooldown),
+      });
+      if (clip) {
+        broadcast('tts_clip', clip);
+        broadcast('status', getStatusPayload());
+      }
+      return clip;
+    } catch (err) {
+      console.warn('[TTS] Gagal memproses antrean TTS:', err?.message || 'error');
+      return null;
+    }
+  }
+
+  function processIncomingPacket(packet) {
+    const event = normalizeIncomingEvent(packet);
+    if (!event) return { ok: false, ignored: true, reason: 'Event tidak dikenali' };
+
+    if (event.type === 'gift' && event.isStreakInterim) {
+      return { ok: true, ignored: true, reason: 'Menunggu akhir kombo gift', event };
+    }
+
+    recentStats.totalEvents += 1;
+    if (event.type === 'chat') recentStats.chats += 1;
+    if (event.type === 'like') recentStats.likes += event.likeCount;
+    if (event.type === 'follow') recentStats.follows += 1;
+    if (event.type === 'gift') {
+      recentStats.gifts += 1;
+      recentStats.totalCoins += event.gift.totalCoins;
+    }
+
+    if (event.type === 'reset_round') {
+      broadcast('control', { action: 'reset_round', timestamp: event.timestamp });
+    } else {
+      broadcast('game_event', event);
+    }
+
+    if (event.tts) {
+      void triggerTtsAsync(event.tts);
+    }
+
+    return { ok: true, ignored: false, event };
+  }
+
+  const tiktokClient = createTikTokLiveClient({
+    configPath: tiktokConfigPath,
+    ...(TikTokConnectionClass ? { ConnectionClass: TikTokConnectionClass } : {}),
+    onEvent: (packet) => processIncomingPacket(packet),
+    onStatusChange: () => broadcast('status', getStatusPayload()),
+  });
+
+  const server = http.createServer(async (req, res) => {
+    if (!isLoopbackAddress(req.socket.remoteAddress)) {
+      sendJson(res, 403, { ok: false, error: 'Akses hanya diizinkan dari perangkat lokal (loopback).' });
+      return;
+    }
+
+    const reqUrl = new URL(req.url || '/', `http://localtest.me:${boundPort}`);
+    const pathname = reqUrl.pathname;
+    const method = (req.method || 'GET').toUpperCase();
+
+    try {
+      if (method === 'GET' && pathname === '/api/stream') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        res.write(`event: status\ndata: ${JSON.stringify(getStatusPayload())}\n\n`);
+        sseClients.add(res);
+
+        req.on('close', () => {
+          sseClients.delete(res);
+        });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/status') {
+        sendJson(res, 200, getStatusPayload());
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/tiktok/status') {
+        sendJson(res, 200, { ok: true, tiktok: tiktokClient.getStatus() });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/tiktok/connect') {
+        const body = await readJsonBody(req);
+        try {
+          const tiktok = await tiktokClient.connect(body);
+          broadcast('status', getStatusPayload());
+          sendJson(res, 200, { ok: true, tiktok });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err?.message || 'Username TikTok tidak valid.' });
+        }
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/tiktok/disconnect') {
+        const tiktok = await tiktokClient.disconnect();
+        broadcast('status', getStatusPayload());
+        sendJson(res, 200, { ok: true, tiktok });
+        return;
+      }
+
+      if (method === 'POST' && (pathname === '/api/simulate' || pathname === '/api/webhook')) {
+        const body = await readJsonBody(req);
+        const result = processIncomingPacket(body);
+        sendJson(res, result.ok ? 200 : 400, result);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/tts/config') {
+        sendJson(res, 200, { ok: true, config: ttsService.getPublicConfig() });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/tts/config') {
+        const body = await readJsonBody(req);
+        const updated = ttsService.updateConfig(body);
+        broadcast('status', getStatusPayload());
+        sendJson(res, 200, { ok: true, config: updated });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/tts/voices') {
+        try {
+          const voices = await ttsService.listElevenLabsVoices();
+          sendJson(res, 200, { ok: true, voices });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err?.message || 'Gagal memuat daftar suara' });
+        }
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/tts/test') {
+        const body = await readJsonBody(req);
+        const text =
+          body.text ||
+          'Perhatian seluruh penonton! Sultan baru telah menguasai Singgasana Emas!';
+        const priority = body.priority === 'normal' ? 'normal' : 'high';
+        const clip = await ttsService.synthesize({
+          text,
+          priority,
+          forceProvider: body.forceProvider || null,
+          bypassCooldown: true,
+        });
+        if (!clip) {
+          sendJson(res, 400, { ok: false, error: 'Teks kosong atau tidak valid.' });
+          return;
+        }
+        if (body.broadcast !== false) {
+          broadcast('tts_clip', clip);
+        }
+        broadcast('status', getStatusPayload());
+        sendJson(res, 200, { ok: true, ...clip });
+        return;
+      }
+
+      if (method === 'GET' && pathname.startsWith('/api/tts/clip/')) {
+        const clipId = pathname.slice('/api/tts/clip/'.length);
+        const clip = ttsService.getClip(clipId);
+        if (!clip) {
+          sendJson(res, 404, { ok: false, error: 'Klip audio tidak ditemukan atau kedaluwarsa.' });
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': clip.mimeType || 'audio/mpeg',
+          'Content-Length': String(clip.buffer.length),
+          'Cache-Control': 'no-store',
+        });
+        res.end(clip.buffer);
+        return;
+      }
+
+      if (method === 'GET' || method === 'HEAD') {
+        serveStaticFile(pathname, res);
+        return;
+      }
+
+      sendJson(res, 404, { ok: false, error: 'Endpoint tidak ditemukan' });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err?.message || 'Permintaan tidak valid' });
+    }
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const clientRes of sseClients) {
+      try {
+        clientRes.write(': ping\n\n');
+      } catch {
+        sseClients.delete(clientRes);
+      }
+    }
+  }, 15000);
+  heartbeat.unref?.();
+
+  async function start() {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      // Dual-stack binding (no host arg) so localtest.me works via both ::1 and 127.0.0.1
+      server.listen(port, () => {
+        server.off('error', reject);
+        const addr = server.address();
+        if (addr && typeof addr === 'object') {
+          boundPort = addr.port;
+        }
+        resolve();
+      });
+    });
+
+    if (autoConnectTikTok) {
+      tiktokClient.autoStartIfConfigured();
+    }
+    return getStatusPayload();
+  }
+
+  async function stop() {
+    clearInterval(heartbeat);
+    await tiktokClient.disconnect();
+    for (const clientRes of sseClients) {
+      try {
+        clientRes.end();
+      } catch {
+        // ignore
+      }
+    }
+    sseClients.clear();
+    await new Promise((resolve) => server.close(() => resolve()));
+  }
+
+  return {
+    server,
+    start,
+    stop,
+    getStatusPayload,
+    ttsService,
+  };
+}
+
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectRun) {
+  const PORT = Number(process.env.PORT || 3430);
+  const app = createAppServer({ port: PORT, autoConnectTikTok: true });
+
+  app
+    .start()
+    .then((status) => {
+      console.log('');
+      console.log('====================================================');
+      console.log('  TAHTA SULTAN 3D - Server TikTok LIVE Menyala!     ');
+      console.log('====================================================');
+      console.log(`  Link LIVE Studio (bersih) : ${status.links.liveGame}`);
+      console.log(`  Link Tes + Kontrol Host   : ${status.links.testGame}`);
+      console.log(`  Panel Kontrol & ElevenLabs: ${status.links.panel}`);
+      console.log(`  Konektor TikTok LIVE      : Built-in (tanpa TikFinity!)`);
+      console.log(`  Mode TTS aktif            : ${status.tts.mode} (ElevenLabs: ${status.tts.hasApiKey ? status.tts.maskedApiKey : 'belum disetel'})`);
+      console.log('  Jangan tutup jendela ini selama LIVE berlangsung.');
+      console.log('====================================================');
+      console.log('');
+    })
+    .catch((err) => {
+      if (err && err.code === 'EADDRINUSE') {
+        console.error(
+          `[ERROR] Port ${PORT} sudah dipakai aplikasi/server lain. Tutup server sebelumnya lalu jalankan mulai.bat lagi.`
+        );
+      } else {
+        console.error('[ERROR] Gagal menyalakan server:', err?.message || err);
+      }
+      process.exit(1);
+    });
+
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.on(sig, async () => {
+      console.log('\nMematikan server Tahta Sultan 3D...');
+      await app.stop();
+      process.exit(0);
+    });
+  }
+}

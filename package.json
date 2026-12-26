@@ -1,0 +1,17 @@
+{
+  "name": "tahta-sultan-tiktok-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game interaktif 3D Rebutan Tahta Sultan untuk TikTok LIVE dengan integrasi TikFinity dan TTS ElevenLabs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/server.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.6.0"
+  }
+}
