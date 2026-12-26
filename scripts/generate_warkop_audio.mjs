@@ -12,8 +12,21 @@ const VOICE_DIR = path.join(AUDIO_DIR, 'voice');
 const MANIFEST_PATH = path.join(AUDIO_DIR, 'manifest.json');
 const TTS_CONFIG_PATH = path.join(ROOT, '.tts-config.json');
 
-const SAFETY_RESERVE_CREDITS = 3000;
-const MODEL_ID = 'eleven_flash_v2_5';
+const SAFETY_RESERVE_CREDITS = 1500;
+const MODEL_ID = 'eleven_multilingual_v2';
+const FORCE_VOICE = process.argv.includes('--force-voice');
+
+// Preset emosi sesuai GDD Warkop Chaos 3D (halaman 16-19)
+const EMO = {
+  santai: { stability: 0.45, similarity_boost: 0.75, style: 0.35, use_speaker_boost: true },
+  semangat: { stability: 0.38, similarity_boost: 0.75, style: 0.45, use_speaker_boost: true },
+  hangat: { stability: 0.50, similarity_boost: 0.75, style: 0.30, use_speaker_boost: true },
+  panik: { stability: 0.28, similarity_boost: 0.75, style: 0.62, use_speaker_boost: true },
+  heboh: { stability: 0.32, similarity_boost: 0.75, style: 0.58, use_speaker_boost: true },
+  jahil: { stability: 0.35, similarity_boost: 0.75, style: 0.52, use_speaker_boost: true },
+  megah: { stability: 0.35, similarity_boost: 0.75, style: 0.58, use_speaker_boost: true },
+  bingung: { stability: 0.36, similarity_boost: 0.75, style: 0.48, use_speaker_boost: true },
+};
 
 // Existing ElevenLabs premade voices verified in Indonesian
 const VOICES = {
@@ -47,32 +60,32 @@ const SFX_SPECS = [
 ];
 
 const VOICE_SPECS = [
-  { id: 'v_kopi', voice: 'mas', text: 'Siap bos, kopi hitam ngebul meluncur!' },
-  { id: 'v_indomie', voice: 'mas', text: 'Indomie telor spesial langsung dari wajan!' },
-  { id: 'v_gorengan', voice: 'mas', text: 'Gorengan panas nih, jangan diambil semua!' },
-  { id: 'v_utang_kejar', voice: 'mas', text: 'Woi jangan kabur woi! Bayar dulu kopinya!' },
-  { id: 'v_ngaku_ketahuan', voice: 'mas', text: 'Heh! Makan tiga ngaku satu! Sini kamu!' },
-  { id: 'v_ngaku_lolos', voice: 'hype', text: 'Waduh, lolos nih trik gorengannya!' },
-  { id: 'v_wifi', voice: 'mas', text: 'Password WiFi-nya: beli dulu bos!' },
-  { id: 'v_mabar', voice: 'hype', text: 'Lag woi! Sinyal warkop nih bikin emosi!' },
-  { id: 'v_catur_flip', voice: 'netizen', text: 'Skakmat! Papan caturnya kebalik!' },
-  { id: 'v_curhat', voice: 'mas', text: 'Sabar ya bos, sini ngopi dulu biar tenang.' },
-  { id: 'v_kucing_pus', voice: 'mas', text: 'Oyen manja banget nih minta dielus.' },
-  { id: 'v_kucing_hus', voice: 'hype', text: 'Aduh Oyen marah! Kabur!' },
-  { id: 'v_parkir', voice: 'hype', text: 'Priiit! Parkirnya dua ribu bos!' },
-  { id: 'v_pengamen', voice: 'netizen', text: 'Pengamen ukulele fals datang! Komen maaf!' },
-  { id: 'v_byarpet', voice: 'mas', text: 'Waduh mati lampu! Awas gorengan ilang!' },
-  { id: 'v_cabai', voice: 'hype', text: 'Huh hah! Kebanyakan cabai rawit nih!' },
-  { id: 'v_emak_razia', voice: 'emak', text: 'Pak! Pulang! Nongkrong mulu!' },
-  { id: 'v_borong_sultan', voice: 'netizen', text: 'Alhamdulillah! Satu warkop diborong Bos Besar!' },
-  { id: 'v_naik_kelas', voice: 'netizen', text: 'Mantap! Warkop kita naik kelas!' },
-  { id: 'v_pocong', voice: 'hype', text: 'Waduh, Mas Pocong susah duduk di bangku plastik!' },
-  { id: 'v_kunti', voice: 'mas', text: 'Mbak Kunti ketawa, kirain lagi curhat!' },
-  { id: 'v_tahu_emas', voice: 'hype', text: 'Tahu isi emas terakhir berhasil disikat!' },
-  { id: 'v_masak_sukses', voice: 'mas', text: 'Sepuluh Indomie beres! Makan gratis semua!' },
-  { id: 'v_jodoh', voice: 'netizen', text: 'Cie! Candlelight dinner gorengan nih!' },
-  { id: 'v_hansip', voice: 'hype', text: 'Aman mas? Ronda malam dulu!' },
-  { id: 'v_gacha', voice: 'mas', text: 'Racikan spesial anti mainstream meluncur!' },
+  { id: 'v_kopi', voice: 'mas', preset: 'santai', text: 'Siap bos! Kopi hitam panas ngebul, meluncur ke meja!' },
+  { id: 'v_indomie', voice: 'mas', preset: 'semangat', text: 'Siap bos! Indomie telor setengah matang, langsung meluncur!' },
+  { id: 'v_gorengan', voice: 'mas', preset: 'semangat', text: 'Nih, bakwan sama tahu isi masih anget! Ambil aja, tapi ngaku yang jujur ya!' },
+  { id: 'v_utang_kejar', voice: 'mas', preset: 'panik', text: 'Woi! Jangan kabur woi! Bayar dulu kopinya, sini kamu tak kejar pakai sapu!' },
+  { id: 'v_ngaku_ketahuan', voice: 'mas', preset: 'panik', text: 'Heh! Aku lihat ya, tadi makan bakwan tiga kok jarinya cuma satu? Sini kamu!' },
+  { id: 'v_ngaku_lolos', voice: 'hype', preset: 'heboh', text: 'Waduh... lolos nih trik gorengannya! Hoki banget!' },
+  { id: 'v_wifi', voice: 'mas', preset: 'santai', text: 'Nanya Wi-Fi mulu... nih password-nya: beli dulu bos! Huruf kecil semua!' },
+  { id: 'v_mabar', voice: 'hype', preset: 'panik', text: 'Lag woi! Sinyal warkop nih bikin emosi aja!' },
+  { id: 'v_catur_flip', voice: 'netizen', preset: 'heboh', text: 'Skakmat! Aduh... papan caturnya malah kebalik!' },
+  { id: 'v_curhat', voice: 'mas', preset: 'hangat', text: 'Sabar ya bro... nih ambil tisu dulu. Yang penting perut kenyang, soal jodoh urusan belakangan.' },
+  { id: 'v_kucing_pus', voice: 'mas', preset: 'hangat', text: 'Oyen manja banget nih... minta dielus sambil tidur di pangkuan.' },
+  { id: 'v_kucing_hus', voice: 'hype', preset: 'panik', text: 'Waduh, dibilangin jangan galak sama kucing oren... tuh kan dikejar balik!' },
+  { id: 'v_parkir', voice: 'hype', preset: 'heboh', text: 'Priiit! Parkirnya dua ribu bos! Jangan lupa dibayar ya!' },
+  { id: 'v_pengamen', voice: 'netizen', preset: 'bingung', text: 'Pengamen ukulele fals datang! Ayo kompak komen maaf!' },
+  { id: 'v_byarpet', voice: 'mas', preset: 'bingung', text: 'Lho, kok mati lampu? Aduh byarpet lagi... pegangin gorengannya masing-masing ya!' },
+  { id: 'v_cabai', voice: 'hype', preset: 'jahil', text: 'Hehehe... pesanan rahasia nih, cabai rawit sepuluh biji. Siap-siap nyembur api ya!' },
+  { id: 'v_emak_razia', voice: 'emak', preset: 'panik', text: 'Gawat! Pak, pulang! Nongkrong mulu! Bubar, bubar, sembunyi di kolong meja!' },
+  { id: 'v_borong_sultan', voice: 'netizen', preset: 'megah', text: 'Alhamdulillah! Warkop diborong Bos Besar! Gelar karpet merah, semua utang kasbon hari ini resmi lunas!' },
+  { id: 'v_naik_kelas', voice: 'netizen', preset: 'megah', text: 'Alhamdulillah, omzet tembus target! Warkop kita resmi naik kelas bos!' },
+  { id: 'v_pocong', voice: 'hype', preset: 'bingung', text: 'Waduh... Mas Pocong susah duduk di bangku plastik, malah loncat-loncat!' },
+  { id: 'v_kunti', voice: 'mas', preset: 'hangat', text: 'Mbak Kunti ketawa, kirain lagi curhat galau sama Mas Warkop!' },
+  { id: 'v_tahu_emas', voice: 'hype', preset: 'heboh', text: 'Mantap! Tahu isi emas terakhir berhasil disikat!' },
+  { id: 'v_masak_sukses', voice: 'mas', preset: 'semangat', text: 'Sepuluh Indomie beres! Ayo semuanya, makan gratis!' },
+  { id: 'v_jodoh', voice: 'netizen', preset: 'heboh', text: 'Cieeee... ada yang ketemu jodoh di warkop nih! Aku pasangin lilin biar romantis ya!' },
+  { id: 'v_hansip', voice: 'hype', preset: 'santai', text: 'Aman mas? Ronda malam dulu... buronan kasbon pada ngumpet!' },
+  { id: 'v_gacha', voice: 'mas', preset: 'jahil', text: 'Wah, minta menu rahasia nih? Siap, racikan spesial chef warkop... jangan kaget sama rasanya ya!' },
 ];
 
 function loadApiKey() {
@@ -119,6 +132,7 @@ async function genSfx(apiKey, spec, outPath) {
 
 async function genVoice(apiKey, spec, outPath) {
   const voiceId = VOICES[spec.voice] || VOICES.mas;
+  const preset = EMO[spec.preset] || EMO.santai;
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: {
@@ -129,11 +143,7 @@ async function genVoice(apiKey, spec, outPath) {
     body: JSON.stringify({
       text: spec.text,
       model_id: MODEL_ID,
-      voice_settings: {
-        stability: 0.42,
-        similarity_boost: 0.78,
-        style: 0.35,
-      },
+      voice_settings: preset,
     }),
   });
   if (!res.ok) {
@@ -197,18 +207,29 @@ async function main() {
   // Voice
   for (const spec of VOICE_SPECS) {
     const outPath = path.join(VOICE_DIR, `${spec.id}.mp3`);
-    if (!fs.existsSync(outPath)) {
+    if (FORCE_VOICE || !fs.existsSync(outPath)) {
       if (estRemaining < SAFETY_RESERVE_CREDITS) {
         console.warn(`Stopping voice generation to preserve reserve (~${estRemaining} left).`);
         break;
       }
       await genVoice(apiKey, spec, outPath);
-      estRemaining -= Math.ceil(spec.text.length * 0.6);
+      estRemaining -= Math.ceil(spec.text.length);
       generatedCount += 1;
-      console.log(`[VOICE] ${spec.id}.mp3 OK`);
-      await new Promise((r) => setTimeout(r, 180));
+      console.log(`[VOICE:${spec.preset}] ${spec.id}.mp3 OK`);
+      await new Promise((r) => setTimeout(r, 220));
     }
     manifest.voice[spec.id] = `/assets/audio/voice/${spec.id}.mp3`;
+  }
+
+  // Preserve existing WAV SFX entries merged from warkop-chaos-3d zip
+  const sfxWavFiles = fs.readdirSync(SFX_DIR).filter((f) => f.endsWith('.wav'));
+  if (sfxWavFiles.length > 0) {
+    manifest.sfx_wav = {};
+    for (const f of sfxWavFiles) {
+      const id = f.replace(/\.wav$/, '');
+      manifest.sfx_wav[id] = `/assets/audio/sfx/${f}`;
+      if (!manifest.sfx[id]) manifest.sfx[id] = `/assets/audio/sfx/${f}`;
+    }
   }
 
   fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
