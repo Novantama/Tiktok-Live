@@ -644,15 +644,15 @@ body.game-body {
   max-width: 62vw;
 }
 
-/* CENTER SULTAN / KUDETA / PROCLAMATION ALERT */
+/* CENTER SULTAN / KUDETA / PROCLAMATION ALERT (Kept below the King on the Throne!) */
 .alert-banner {
   position: absolute;
   left: 50%;
-  top: 47%;
+  top: 66%;
   transform: translate(-50%, -50%) scale(0.88);
-  width: 86%;
+  width: 84%;
   text-align: center;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, rgba(46, 14, 29, 0.94), rgba(20, 12, 38, 0.94));
   border: 2px solid var(--color-gold);
@@ -1331,7 +1331,7 @@ body.safezone-preview .hud-layer {
 
 body.live-mode .alert-banner,
 body.safezone-preview .alert-banner {
-  top: 51%;
+  top: 68%;
 }
 
 /* Slimmer, cleaner Throne Header */
@@ -1422,17 +1422,29 @@ body.safezone-preview .alert-banner {
   transform: translateY(-6px);
 }
 
-/* Sleeker Duel Banner & TTS Pill */
+/* Sleeker Duel Banner & Bottom TTS Pill (Never Covers the King!) */
 .duel-war-banner {
-  margin-top: 5px;
-  padding: 5px 9px;
+  margin-top: 4px;
+  padding: 4px 8px;
+  gap: 2px;
+}
+
+.duel-emblem {
+  width: clamp(20px, 2.8vh, 30px);
+  height: clamp(20px, 2.8vh, 30px);
+}
+
+.duel-bar-track {
+  height: 6px;
 }
 
 .tts-pill {
-  margin-top: 5px;
-  max-width: 82%;
+  margin-top: 4px;
+  margin-bottom: 2px;
+  max-width: 96%;
+  flex-shrink: 0;
   padding: 4px 10px;
-  background: rgba(10, 7, 22, 0.8);
+  background: rgba(10, 7, 22, 0.86);
 }
 
 /* Open Center Arena: Safe-Zone Mid with Slim Right-Edge Gift Dock */

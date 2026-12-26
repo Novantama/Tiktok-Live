@@ -1575,7 +1575,7 @@ async function initThreeScene() {
       new THREE.PlaneGeometry(26, 42),
       new THREE.MeshBasicMaterial({ map: skyTex, depthWrite: false, fog: false })
     );
-    backdrop.position.set(0, 7.5, -14);
+    backdrop.position.set(0, 9.5, -14);
     scene.add(backdrop);
   }
 
@@ -1868,7 +1868,7 @@ function stepSimulation(dt, elapsed) {
     }
 
     if (p.mesh && !usingFallback2D) {
-      const targetScale = p.titanTimer > 0 ? 1.82 : isKing ? (kingMythicActive ? 1.36 : 1.24) : 0.92;
+      const targetScale = p.titanTimer > 0 ? 1.82 : isKing ? (kingMythicActive ? 1.48 : 1.35) : 0.92;
       p.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, dt * 6));
 
       if (isKing) {
@@ -1976,9 +1976,10 @@ function updateVfx(dt, elapsed) {
     skyMat.setHex(skyFlashTimer > 0 ? skyFlashColor : egoState.suddenDeath ? 0x1e091a : 0x120a26);
   }
 
-  const targetZ = cinemaTimer > 0 ? 11.4 : 15.2;
-  const targetY = cinemaTimer > 0 ? 7.6 : 8.85;
-  const targetLookY = cinemaTimer > 0 ? 4.3 : 2.55;
+  const liveOffsetY = (isLiveMode || isSafeZonePreview) ? 0.55 : 0;
+  const targetZ = cinemaTimer > 0 ? 12.6 : 16.4;
+  const targetY = cinemaTimer > 0 ? 7.6 : 8.5;
+  const targetLookY = (cinemaTimer > 0 ? 5.65 : 5.35) + liveOffsetY;
   const camX = Math.sin(elapsed * 0.25) * (cinemaTimer > 0 ? 0.7 : 1.15) + (Math.random() - 0.5) * shakeIntensity;
   camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 4);
   camera.position.y += (targetY + (Math.random() - 0.5) * shakeIntensity - camera.position.y) * Math.min(1, dt * 3.5);
